@@ -1,0 +1,346 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { supabase } from '@/lib/supabase';
+import { ThemeMode } from './ThemeQTClient';
+import { ChevronLeft, ChevronRight, CalendarDays } from 'lucide-react';
+
+export interface PlanItem {
+  publish_date: string;
+  book: string;
+  chapter_range: string;
+}
+
+interface Props {
+  targetDate: string;
+  todayStr: string;
+  initialPlans: PlanItem[];
+  onSelectComplete?: () => void;
+  theme?: ThemeMode;
+}
+
+export default function ReadingPlanCalendar({
+  targetDate,
+  todayStr,
+  initialPlans,
+  onSelectComplete,
+  theme = 'day',
+}: Props) {
+  const router = useRouter();
+  const isNight = theme === 'night';
+
+  const [initYear, initMonth] = targetDate.split('-').map(Number);
+  const [viewYear, setViewYear] = useState(initYear);
+  const [viewMonth, setViewMonth] = useState(initMonth);
+  const [plans, setPlans] = useState<Record<string, PlanItem>>(() => {
+    const map: Record<string, PlanItem> = {};
+    initialPlans.forEach((p) => {
+      map[p.publish_date] = p;
+    });
+    return map;
+  });
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const mm = String(viewMonth).padStart(2, '0');
+    const startDate = `${viewYear}-${mm}-01`;
+    const lastDay = new Date(viewYear, viewMonth, 0).getDate();
+    const endDate = `${viewYear}-${mm}-${String(lastDay).padStart(2, '0')}`;
+
+    let isMounted = true;
+    setLoading(true);
+
+    supabase
+      .from('daily_qt')
+      .select('publish_date, book, chapter_range')
+      .gte('publish_date', startDate)
+      .lte('publish_date', endDate)
+      .then(({ data }) => {
+        if (!isMounted) return;
+        if (data) {
+          const map: Record<string, PlanItem> = {};
+          data.forEach((item) => {
+            map[item.publish_date] = item;
+          });
+          setPlans((prev) => ({ ...prev, ...map }));
+        }
+        setLoading(false);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [viewYear, viewMonth]);
+
+  const handlePrevMonth = () => {
+    if (viewMonth === 1) {
+      setViewYear(viewYear - 1);
+      setViewMonth(12);
+    } else {
+      setViewMonth(viewMonth - 1);
+    }
+  };
+
+  const handleNextMonth = () => {
+    if (viewMonth === 12) {
+      setViewYear(viewYear + 1);
+      setViewMonth(1);
+    } else {
+      setViewMonth(viewMonth + 1);
+    }
+  };
+
+  const firstDayOfWeek = new Date(viewYear, viewMonth - 1, 1).getDay();
+  const daysInMonth = new Date(viewYear, viewMonth, 0).getDate();
+  const totalCells = Math.ceil((firstDayOfWeek + daysInMonth) / 7) * 7;
+
+  const handleCellClick = (fullDate: string, isFuture: boolean) => {
+    if (isFuture) return;
+    if (onSelectComplete) onSelectComplete();
+    router.push(`/?date=${fullDate}`);
+  };
+
+  return (
+    <section
+      className={`rounded-3xl p-5 sm:p-7 border space-y-5 ${
+        isNight
+          ? 'bg-[#161D24] border-slate-800/90 shadow-[0_10px_28px_-8px_rgba(0,0,0,0.45)]'
+          : 'bg-white border-slate-200/80 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.03)]'
+      }`}
+    >
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <CalendarDays
+            className={`w-4 h-4 ${isNight ? 'text-[#9CC0DC]' : 'text-[#2B4C65]'}`}
+          />
+          <h3
+            className={`text-sm font-bold ${
+              isNight ? 'text-slate-100' : 'text-slate-900'
+            }`}
+          >
+            말씀 읽기표
+          </h3>
+          {loading && (
+            <span
+              className={`text-[11px] ${
+                isNight ? 'text-slate-500' : 'text-slate-400'
+              }`}
+            >
+              불러오는 중...
+            </span>
+          )}
+        </div>
+
+        <div
+          className={`flex items-center gap-1.5 rounded-full px-2 py-1 border ${
+            isNight
+              ? 'bg-[#11171D] border-slate-800'
+              : 'bg-[#F8F9FB] border-slate-200/70'
+          }`}
+        >
+          <button
+            type="button"
+            onClick={handlePrevMonth}
+            className={`p-1 rounded-full transition cursor-pointer ${
+              isNight
+                ? 'hover:bg-slate-800 text-slate-400 hover:text-slate-100'
+                : 'hover:bg-white text-slate-600'
+            }`}
+            title="이전 달"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+          <span
+            className={`px-2 text-xs font-bold tabular-nums ${
+              isNight ? 'text-slate-200' : 'text-slate-800'
+            }`}
+          >
+            {viewYear}년 {viewMonth}월
+          </span>
+          <button
+            type="button"
+            onClick={handleNextMonth}
+            className={`p-1 rounded-full transition cursor-pointer ${
+              isNight
+                ? 'hover:bg-slate-800 text-slate-400 hover:text-slate-100'
+                : 'hover:bg-white text-slate-600'
+            }`}
+            title="다음 달"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+
+      <div
+        className={`border rounded-2xl overflow-hidden ${
+          isNight ? 'border-slate-800' : 'border-slate-200'
+        }`}
+      >
+        <div
+          className={`grid grid-cols-7 border-b text-center py-2.5 text-xs font-bold ${
+            isNight
+              ? 'bg-[#11171D] border-slate-800'
+              : 'bg-[#F8F9FB] border-slate-200'
+          }`}
+        >
+          <span className={isNight ? 'text-rose-400' : 'text-rose-600'}>주일</span>
+          <span className={isNight ? 'text-slate-300' : 'text-slate-700'}>월요일</span>
+          <span className={isNight ? 'text-slate-300' : 'text-slate-700'}>화요일</span>
+          <span className={isNight ? 'text-slate-300' : 'text-slate-700'}>수요일</span>
+          <span className={isNight ? 'text-slate-300' : 'text-slate-700'}>목요일</span>
+          <span className={isNight ? 'text-slate-300' : 'text-slate-700'}>금요일</span>
+          <span className={isNight ? 'text-sky-400' : 'text-indigo-600'}>토요일</span>
+        </div>
+
+        <div
+          className={`grid grid-cols-7 gap-px ${
+            isNight ? 'bg-slate-800' : 'bg-slate-200'
+          }`}
+        >
+          {Array.from({ length: totalCells }).map((_, idx) => {
+            const dayNum = idx - firstDayOfWeek + 1;
+            const isValidDay = dayNum >= 1 && dayNum <= daysInMonth;
+
+            if (!isValidDay) {
+              return (
+                <div
+                  key={`blank-${idx}`}
+                  className={`min-h-[82px] sm:min-h-[96px] ${
+                    isNight ? 'bg-[#0E1318]' : 'bg-slate-50/60'
+                  }`}
+                />
+              );
+            }
+
+            const mm = String(viewMonth).padStart(2, '0');
+            const dd = String(dayNum).padStart(2, '0');
+            const fullDate = `${viewYear}-${mm}-${dd}`;
+            const plan = plans[fullDate];
+
+            const isFuture = fullDate > todayStr;
+            const isSelected = fullDate === targetDate;
+            const isToday = fullDate === todayStr;
+            const dayOfWeek = idx % 7;
+
+            const dayColorClass =
+              dayOfWeek === 0
+                ? isNight
+                  ? 'text-rose-400'
+                  : 'text-rose-600'
+                : dayOfWeek === 6
+                ? isNight
+                  ? 'text-sky-400'
+                  : 'text-indigo-600'
+                : isNight
+                ? 'text-slate-200'
+                : 'text-slate-800';
+
+            return (
+              <button
+                key={fullDate}
+                type="button"
+                disabled={isFuture}
+                onClick={() => handleCellClick(fullDate, isFuture)}
+                className={`min-h-[82px] sm:min-h-[96px] p-2 sm:p-2.5 text-left flex flex-col justify-between transition relative ${
+                  isSelected
+                    ? isNight
+                      ? 'bg-[#1F2D3D] ring-2 ring-inset ring-[#9CC0DC]'
+                      : 'bg-[#EFF4F8] ring-2 ring-inset ring-[#2B4C65]'
+                    : isFuture
+                    ? isNight
+                      ? 'bg-[#12171D]/70 cursor-not-allowed'
+                      : 'bg-white/80 cursor-not-allowed'
+                    : isNight
+                    ? 'bg-[#161D24] hover:bg-[#1C2630] cursor-pointer'
+                    : 'bg-white hover:bg-[#F8F9FB] cursor-pointer'
+                }`}
+              >
+                <div className="flex items-center justify-between w-full">
+                  <span
+                    className={`text-xs sm:text-sm font-bold tabular-nums ${
+                      isFuture
+                        ? isNight
+                          ? 'text-slate-600'
+                          : 'text-slate-300'
+                        : dayColorClass
+                    }`}
+                  >
+                    {dayNum}
+                  </span>
+                  {isToday && (
+                    <span
+                      className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full leading-none ${
+                        isNight
+                          ? 'bg-[#9CC0DC] text-[#0F1419]'
+                          : 'bg-[#2B4C65] text-white'
+                      }`}
+                    >
+                      오늘
+                    </span>
+                  )}
+                </div>
+
+                {plan ? (
+                  <div className="mt-2 space-y-0.5 leading-tight">
+                    <div
+                      className={`text-[11px] sm:text-xs font-semibold truncate ${
+                        isFuture
+                          ? isNight
+                            ? 'text-slate-600'
+                            : 'text-slate-400'
+                          : isNight
+                          ? 'text-slate-200'
+                          : 'text-slate-800'
+                      }`}
+                    >
+                      {plan.book}
+                    </div>
+                    <div
+                      className={`text-[10px] sm:text-[11px] truncate tabular-nums ${
+                        isFuture
+                          ? isNight
+                            ? 'text-slate-700'
+                            : 'text-slate-300'
+                          : isNight
+                          ? 'text-slate-400'
+                          : 'text-slate-500'
+                      }`}
+                    >
+                      {plan.chapter_range}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="h-6" />
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div
+        className={`flex items-center justify-between text-xs pt-1 ${
+          isNight ? 'text-slate-400' : 'text-slate-500'
+        }`}
+      >
+        <span>날짜 칸을 누르면 해당 날의 묵상으로 이동합니다.</span>
+        {targetDate !== todayStr && (
+          <button
+            type="button"
+            onClick={() => {
+              if (onSelectComplete) onSelectComplete();
+              router.push('/');
+            }}
+            className={`font-bold hover:underline cursor-pointer ${
+              isNight ? 'text-[#9CC0DC]' : 'text-[#2B4C65]'
+            }`}
+          >
+            오늘 본문으로 →
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}

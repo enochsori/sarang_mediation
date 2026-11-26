@@ -1,19 +1,22 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { ThemeMode } from './ThemeQTClient';
 import { PenLine, Check, Copy } from 'lucide-react';
 
 interface Props {
   date: string;
   title: string;
+  theme?: ThemeMode;
 }
 
-export default function MeditationNote({ date, title }: Props) {
+export default function MeditationNote({ date, title, theme = 'day' }: Props) {
   const storageKey = `qt-note-${date}`;
   const [verseNote, setVerseNote] = useState('');
   const [actionNote, setActionNote] = useState('');
   const [saved, setSaved] = useState(false);
   const [copied, setCopied] = useState(false);
+  const isNight = theme === 'night';
 
   useEffect(() => {
     const savedData = localStorage.getItem(storageKey);
@@ -41,56 +44,104 @@ export default function MeditationNote({ date, title }: Props) {
   };
 
   return (
-    <section className="bg-amber-50/70 border border-amber-200 rounded-2xl p-5 sm:p-6 shadow-sm">
-      <div className="flex items-center gap-2 mb-2">
-        <PenLine className="w-5 h-5 text-amber-700" />
-        <h2 className="text-lg font-bold text-slate-800">나의 묵상 기록 & 결단</h2>
+    <section
+      className={`rounded-3xl p-7 border ${
+        isNight
+          ? 'bg-[#161D24] border-slate-800/90 shadow-[0_10px_28px_-8px_rgba(0,0,0,0.45)]'
+          : 'bg-white border-slate-200/80 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.03)]'
+      }`}
+    >
+      <div className="flex items-center gap-2 mb-1.5">
+        <PenLine
+          className={`w-4 h-4 ${isNight ? 'text-[#9CC0DC]' : 'text-[#2B4C65]'}`}
+        />
+        <h2
+          className={`text-sm font-bold ${
+            isNight ? 'text-slate-100' : 'text-slate-900'
+          }`}
+        >
+          나의 묵상 기록 & 결단
+        </h2>
       </div>
-      <p className="text-xs text-slate-500 mb-4">
-        작성하신 내용은 현재 기기(브라우저)에 저장되며, 복사하여 소그룹 단톡방에 바로 나누실 수 있습니다.
+      <p
+        className={`text-xs mb-5 ${isNight ? 'text-slate-400' : 'text-slate-500'}`}
+      >
+        작성하신 내용은 현재 기기에 안전하게 저장되며, 복사해 소그룹에 나눌 수 있습니다.
       </p>
 
       <div className="space-y-4">
         <div>
-          <label className="block text-sm font-semibold text-slate-700 mb-1.5">
-            📌 마음에 남는 한 구절 & 깨달음
+          <label
+            className={`block text-xs font-semibold mb-2 ${
+              isNight ? 'text-slate-300' : 'text-slate-700'
+            }`}
+          >
+            마음에 남는 한 구절 & 깨달음
           </label>
           <textarea
             rows={3}
             value={verseNote}
             onChange={(e) => setVerseNote(e.target.value)}
             placeholder="오늘 본문 중 가장 마음에 와닿은 구절과 주신 마음을 적어보세요."
-            className="w-full rounded-xl border border-amber-200 bg-white p-3 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"
+            className={`w-full rounded-2xl border p-3.5 text-sm focus:outline-none focus:ring-2 transition ${
+              isNight
+                ? 'border-slate-700/80 bg-[#11171D] text-slate-100 placeholder:text-slate-500 focus:bg-[#141C24] focus:ring-[#7CA5C4]/30 focus:border-[#7CA5C4]'
+                : 'border-slate-200 bg-[#F8F9FB] text-slate-800 placeholder:text-slate-400 focus:bg-white focus:ring-[#2B4C65]/20 focus:border-[#2B4C65]'
+            }`}
           />
         </div>
 
         <div>
-          <label className="block text-sm font-semibold text-slate-700 mb-1.5">
-            🌱 오늘 나의 구체적 순종 결단
+          <label
+            className={`block text-xs font-semibold mb-2 ${
+              isNight ? 'text-slate-300' : 'text-slate-700'
+            }`}
+          >
+            오늘 나의 구체적 순종 결단
           </label>
           <textarea
             rows={2}
             value={actionNote}
             onChange={(e) => setActionNote(e.target.value)}
             placeholder="가정과 일터에서 오늘 바로 실천할 한 가지 순종을 적어보세요."
-            className="w-full rounded-xl border border-amber-200 bg-white p-3 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"
+            className={`w-full rounded-2xl border p-3.5 text-sm focus:outline-none focus:ring-2 transition ${
+              isNight
+                ? 'border-slate-700/80 bg-[#11171D] text-slate-100 placeholder:text-slate-500 focus:bg-[#141C24] focus:ring-[#7CA5C4]/30 focus:border-[#7CA5C4]'
+                : 'border-slate-200 bg-[#F8F9FB] text-slate-800 placeholder:text-slate-400 focus:bg-white focus:ring-[#2B4C65]/20 focus:border-[#2B4C65]'
+            }`}
           />
         </div>
 
-        <div className="flex gap-2 pt-1">
+        <div className="flex gap-2.5 pt-2">
           <button
             onClick={handleSave}
-            className="flex-1 flex items-center justify-center gap-1.5 bg-amber-600 hover:bg-amber-700 text-white font-medium py-2.5 px-4 rounded-xl text-sm transition cursor-pointer"
+            className={`flex-1 flex items-center justify-center gap-1.5 font-bold py-3 px-4 rounded-2xl text-xs tracking-wide transition cursor-pointer ${
+              isNight
+                ? 'bg-[#9CC0DC] hover:bg-[#B2D0E8] text-[#0F1419]'
+                : 'bg-[#2B4C65] hover:bg-[#1E374B] text-white'
+            }`}
           >
             {saved ? <Check className="w-4 h-4" /> : null}
-            {saved ? '저장 완료!' : '내 기기에 저장'}
+            {saved ? '저장 완료' : '내 기기에 저장'}
           </button>
 
           <button
             onClick={handleCopy}
-            className="flex items-center justify-center gap-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-medium py-2.5 px-4 rounded-xl text-sm transition cursor-pointer"
+            className={`flex items-center justify-center gap-1.5 font-medium py-3 px-4 rounded-2xl text-xs tracking-wide border transition cursor-pointer ${
+              isNight
+                ? 'bg-[#1E2A36] hover:bg-[#263544] text-slate-200 border-slate-700/80'
+                : 'bg-[#F6F5F2] hover:bg-[#ECE8E0] text-slate-800 border-slate-200/80'
+            }`}
           >
-            {copied ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
+            {copied ? (
+              <Check
+                className={`w-4 h-4 ${isNight ? 'text-[#9CC0DC]' : 'text-[#2B4C65]'}`}
+              />
+            ) : (
+              <Copy
+                className={`w-4 h-4 ${isNight ? 'text-slate-400' : 'text-slate-600'}`}
+              />
+            )}
             {copied ? '복사됨' : '나눔용 복사'}
           </button>
         </div>
