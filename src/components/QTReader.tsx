@@ -15,6 +15,7 @@ import {
   PenLine,
   CalendarDays,
   HeartHandshake,
+  Quote,
 } from 'lucide-react';
 
 interface Props {
@@ -27,6 +28,34 @@ interface Props {
 
 type TabType = 'prayer' | 'scripture' | 'meditation' | 'note' | 'plan';
 type FontScale = 'normal' | 'large' | 'xlarge';
+
+function parseCommentarySections(commentary: string) {
+  const headings = [
+    '1. 말씀의 자리와 문맥',
+    '2. 영혼을 빚는 은혜',
+    '3. 일상의 영성과 응답',
+  ];
+
+  const found: { heading: string; body: string }[] = [];
+  for (let i = 0; i < headings.length; i++) {
+    const current = headings[i];
+    const next = headings[i + 1];
+    const startIdx = commentary.indexOf(current);
+    if (startIdx === -1) continue;
+
+    const contentStart = startIdx + current.length;
+    const endIdx = next ? commentary.indexOf(next, contentStart) : commentary.length;
+    const body = commentary
+      .slice(contentStart, endIdx === -1 ? commentary.length : endIdx)
+      .trim();
+
+    if (body) {
+      found.push({ heading: current, body });
+    }
+  }
+
+  return found;
+}
 
 export default function QTReader({
   qt,
@@ -118,6 +147,8 @@ export default function QTReader({
     { id: 'note', label: '기록', icon: PenLine },
     { id: 'plan', label: '읽기표', icon: CalendarDays },
   ];
+
+  const commentarySections = qt ? parseCommentarySections(qt.commentary || '') : [];
 
   return (
     <div className="space-y-6">
@@ -302,13 +333,71 @@ export default function QTReader({
                   </h3>
                   <FontSizeControl />
                 </div>
-                <div
-                  className={`${bodySizeClass} whitespace-pre-line ${
-                    isNight ? 'text-slate-300' : 'text-slate-700'
-                  }`}
-                >
-                  {qt.commentary}
-                </div>
+
+                {commentarySections.length === 3 ? (
+                  <div className="space-y-6">
+                    {commentarySections.map((sec, index) => (
+                      <div
+                        key={sec.heading}
+                        className={
+                          index > 0
+                            ? `pt-5 border-t ${
+                                isNight ? 'border-slate-800/80' : 'border-slate-100'
+                              }`
+                            : ''
+                        }
+                      >
+                        <h4
+                          className={`text-xs sm:text-sm font-bold mb-2 ${
+                            isNight ? 'text-[#C5A67C]' : 'text-[#8C6D4F]'
+                          }`}
+                        >
+                          {sec.heading}
+                        </h4>
+                        <p
+                          className={`${bodySizeClass} whitespace-pre-line ${
+                            isNight ? 'text-slate-300' : 'text-slate-700'
+                          }`}
+                        >
+                          {sec.body}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div
+                    className={`${bodySizeClass} whitespace-pre-line ${
+                      isNight ? 'text-slate-300' : 'text-slate-700'
+                    }`}
+                  >
+                    {qt.commentary}
+                  </div>
+                )}
+
+                {qt.theologian_quote && (
+                  <div
+                    className={`mt-6 pt-5 border-t ${
+                      isNight ? 'border-slate-800' : 'border-slate-100'
+                    }`}
+                  >
+                    <div
+                      className={`rounded-2xl p-4 sm:p-5 border flex items-start gap-3 ${
+                        isNight
+                          ? 'bg-[#11171D] border-slate-800/90 text-slate-300'
+                          : 'bg-[#F8F9FB] border-slate-200/70 text-slate-700'
+                      }`}
+                    >
+                      <Quote
+                        className={`w-4 h-4 shrink-0 mt-0.5 ${
+                          isNight ? 'text-[#9CC0DC]' : 'text-[#2B4C65]'
+                        }`}
+                      />
+                      <p className="text-xs sm:text-sm leading-relaxed font-serif italic">
+                        {qt.theologian_quote}
+                      </p>
+                    </div>
+                  </div>
+                )}
               </section>
 
               <MeditationGuide

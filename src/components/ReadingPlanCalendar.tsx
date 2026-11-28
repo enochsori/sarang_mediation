@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { ThemeMode } from './ThemeQTClient';
+import { getMaxSelectableDate } from './DatePickerModal';
 import { ChevronLeft, ChevronRight, CalendarDays } from 'lucide-react';
 
 export interface PlanItem {
@@ -29,6 +30,7 @@ export default function ReadingPlanCalendar({
 }: Props) {
   const router = useRouter();
   const isNight = theme === 'night';
+  const maxDateStr = getMaxSelectableDate(todayStr);
 
   const [initYear, initMonth] = targetDate.split('-').map(Number);
   const [viewYear, setViewYear] = useState(initYear);
@@ -52,7 +54,7 @@ export default function ReadingPlanCalendar({
     setLoading(true);
 
     supabase
-      .from('daily_qt')
+      .from('meditations')
       .select('publish_date, book, chapter_range')
       .gte('publish_date', startDate)
       .lte('publish_date', endDate)
@@ -91,12 +93,16 @@ export default function ReadingPlanCalendar({
     }
   };
 
+  const [maxYear, maxMonth] = maxDateStr.split('-').map(Number);
+  const canGoNextMonth =
+    viewYear < maxYear || (viewYear === maxYear && viewMonth < maxMonth);
+
   const firstDayOfWeek = new Date(viewYear, viewMonth - 1, 1).getDay();
   const daysInMonth = new Date(viewYear, viewMonth, 0).getDate();
   const totalCells = Math.ceil((firstDayOfWeek + daysInMonth) / 7) * 7;
 
-  const handleCellClick = (fullDate: string, isFuture: boolean) => {
-    if (isFuture) return;
+  const handleCellClick = (fullDate: string, isDisabled: boolean) => {
+    if (isDisabled) return;
     if (onSelectComplete) onSelectComplete();
     router.push(`/?date=${fullDate}`);
   };
@@ -161,10 +167,13 @@ export default function ReadingPlanCalendar({
           <button
             type="button"
             onClick={handleNextMonth}
-            className={`p-1 rounded-full transition cursor-pointer ${
-              isNight
-                ? 'hover:bg-slate-800 text-slate-400 hover:text-slate-100'
-                : 'hover:bg-white text-slate-600'
+            disabled={!canGoNextMonth}
+            className={`p-1 rounded-full transition ${
+              canGoNextMonth
+                ? isNight
+                  ? 'hover:bg-slate-800 text-slate-400 hover:text-slate-100 cursor-pointer'
+                  : 'hover:bg-white text-slate-600 cursor-pointer'
+                : 'text-slate-500/40 cursor-not-allowed'
             }`}
             title="다음 달"
           >
@@ -219,7 +228,7 @@ export default function ReadingPlanCalendar({
             const fullDate = `${viewYear}-${mm}-${dd}`;
             const plan = plans[fullDate];
 
-            const isFuture = fullDate > todayStr;
+            const isBeyondMax = fullDate > maxDateStr;
             const isSelected = fullDate === targetDate;
             const isToday = fullDate === todayStr;
             const dayOfWeek = idx % 7;
@@ -241,14 +250,14 @@ export default function ReadingPlanCalendar({
               <button
                 key={fullDate}
                 type="button"
-                disabled={isFuture}
-                onClick={() => handleCellClick(fullDate, isFuture)}
+                disabled={isBeyondMax}
+                onClick={() => handleCellClick(fullDate, isBeyondMax)}
                 className={`min-h-[82px] sm:min-h-[96px] p-2 sm:p-2.5 text-left flex flex-col justify-between transition relative ${
                   isSelected
                     ? isNight
                       ? 'bg-[#1F2D3D] ring-2 ring-inset ring-[#9CC0DC]'
                       : 'bg-[#EFF4F8] ring-2 ring-inset ring-[#2B4C65]'
-                    : isFuture
+                    : isBeyondMax
                     ? isNight
                       ? 'bg-[#12171D]/70 cursor-not-allowed'
                       : 'bg-white/80 cursor-not-allowed'
@@ -260,7 +269,7 @@ export default function ReadingPlanCalendar({
                 <div className="flex items-center justify-between w-full">
                   <span
                     className={`text-xs sm:text-sm font-bold tabular-nums ${
-                      isFuture
+                      isBeyondMax
                         ? isNight
                           ? 'text-slate-600'
                           : 'text-slate-300'
@@ -286,7 +295,7 @@ export default function ReadingPlanCalendar({
                   <div className="mt-2 space-y-0.5 leading-tight">
                     <div
                       className={`text-[11px] sm:text-xs font-semibold truncate ${
-                        isFuture
+                        isBeyondMax
                           ? isNight
                             ? 'text-slate-600'
                             : 'text-slate-400'
@@ -299,7 +308,7 @@ export default function ReadingPlanCalendar({
                     </div>
                     <div
                       className={`text-[10px] sm:text-[11px] truncate tabular-nums ${
-                        isFuture
+                        isBeyondMax
                           ? isNight
                             ? 'text-slate-700'
                             : 'text-slate-300'

@@ -16,6 +16,22 @@ function getTodayDateString() {
   }).format(new Date());
 }
 
+function getMaxSelectableDate(todayStr: string): string {
+  const [yStr, mStr] = todayStr.split('-');
+  const year = Number(yStr);
+  const month = Number(mStr); // 1 ~ 12
+
+  if (month === 11) {
+    return `${year}-12-31`;
+  }
+
+  return todayStr;
+}
+
+function isValidYMD(dateStr: string): boolean {
+  return /^\d{4}-\d{2}-\d{2}$/.test(dateStr);
+}
+
 function shiftDate(dateStr: string, days: number) {
   const [y, m, d] = dateStr.split('-').map(Number);
   const date = new Date(Date.UTC(y, m - 1, d + days));
@@ -39,7 +55,11 @@ async function QTContent({
   await connection();
   const params = await searchParams;
   const todayStr = getTodayDateString();
-  const targetDate = params.date && params.date <= todayStr ? params.date : todayStr;
+  const maxDateStr = getMaxSelectableDate(todayStr);
+
+  const requestedDate = params.date && isValidYMD(params.date) ? params.date : null;
+  const targetDate =
+    requestedDate && requestedDate <= maxDateStr ? requestedDate : todayStr;
 
   const [year, month] = targetDate.split('-').map(Number);
   const mm = String(month).padStart(2, '0');
@@ -49,12 +69,12 @@ async function QTContent({
 
   const [{ data: qt }, { data: monthPlans }] = await Promise.all([
     supabase
-      .from('daily_qt')
+      .from('meditations')
       .select('*')
       .eq('publish_date', targetDate)
       .single<DailyQT>(),
     supabase
-      .from('daily_qt')
+      .from('meditations')
       .select('publish_date, book, chapter_range')
       .gte('publish_date', startDate)
       .lte('publish_date', endDate)
@@ -63,7 +83,7 @@ async function QTContent({
 
   const prevDate = shiftDate(targetDate, -1);
   const nextDate = shiftDate(targetDate, 1);
-  const canGoNext = nextDate <= todayStr;
+  const canGoNext = nextDate <= maxDateStr;
   const youtubeUrl = qt?.praise_song ? getYoutubeUrl(qt.praise_song) : null;
 
   return (

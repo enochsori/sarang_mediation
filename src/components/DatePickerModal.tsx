@@ -9,9 +9,24 @@ interface Props {
   todayStr: string;   // YYYY-MM-DD
 }
 
+export function getMaxSelectableDate(todayStr: string): string {
+  const [yStr, mStr] = todayStr.split('-');
+  const year = Number(yStr);
+  const month = Number(mStr); // 1 ~ 12
+
+  if (month === 11) {
+    return `${year}-12-31`;
+  }
+
+  return todayStr;
+}
+
 export default function DatePickerModal({ targetDate, todayStr }: Props) {
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
+
+  const maxDateStr = getMaxSelectableDate(todayStr);
+  const isNovPreviewWindow = todayStr.slice(5, 7) === '11';
 
   const [initYear, initMonth] = targetDate.split('-').map(Number);
   const [viewYear, setViewYear] = useState(initYear);
@@ -42,7 +57,6 @@ export default function DatePickerModal({ targetDate, todayStr }: Props) {
     }
   };
 
-  // 해당 월의 첫 요일(0:일 ~ 6:토) 및 마지막 날짜 계산
   const firstDayOfWeek = new Date(viewYear, viewMonth - 1, 1).getDay();
   const daysInMonth = new Date(viewYear, viewMonth, 0).getDate();
 
@@ -50,15 +64,15 @@ export default function DatePickerModal({ targetDate, todayStr }: Props) {
     const mm = String(viewMonth).padStart(2, '0');
     const dd = String(day).padStart(2, '0');
     const selected = `${viewYear}-${mm}-${dd}`;
-    if (selected > todayStr) return;
+    if (selected > maxDateStr) return;
 
     setIsOpen(false);
     router.push(`/?date=${selected}`);
   };
 
-  const [todayYear, todayMonth] = todayStr.split('-').map(Number);
+  const [maxYear, maxMonth] = maxDateStr.split('-').map(Number);
   const canGoNextMonth =
-    viewYear < todayYear || (viewYear === todayYear && viewMonth < todayMonth);
+    viewYear < maxYear || (viewYear === maxYear && viewMonth < maxMonth);
 
   return (
     <>
@@ -139,7 +153,7 @@ export default function DatePickerModal({ targetDate, todayStr }: Props) {
                 const mm = String(viewMonth).padStart(2, '0');
                 const dd = String(day).padStart(2, '0');
                 const fullDate = `${viewYear}-${mm}-${dd}`;
-                const isFuture = fullDate > todayStr;
+                const isFuture = fullDate > maxDateStr;
                 const isSelected = fullDate === targetDate;
                 const isToday = fullDate === todayStr;
 
@@ -168,7 +182,9 @@ export default function DatePickerModal({ targetDate, todayStr }: Props) {
             {/* 하단 오늘로 바로가기 버튼 */}
             <div className="pt-2 border-t border-stone-100 flex justify-between items-center">
               <span className="text-[11px] text-stone-400">
-                오늘 이후 날짜는 열리지 않습니다
+                {isNovPreviewWindow
+                  ? '11월 동안은 12월 말일까지 확인할 수 있습니다'
+                  : '오늘 이후 날짜는 열리지 않습니다'}
               </span>
               <button
                 type="button"

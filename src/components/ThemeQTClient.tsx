@@ -17,6 +17,7 @@ import {
   Moon,
   Printer,
   Loader2,
+  Sparkles,
 } from 'lucide-react';
 
 export type ThemeMode = 'day' | 'night';
@@ -30,6 +31,47 @@ interface Props {
   canGoNext: boolean;
   youtubeUrl: string | null;
   initialPlans: PlanItem[];
+}
+
+type SeasonBadge = {
+  code: 'advent' | 'lent';
+  label: string;
+};
+
+const LENT_RANGES: Record<number, { start: string; end: string }> = {
+  2026: { start: '2026-02-18', end: '2026-04-04' },
+  2027: { start: '2027-02-10', end: '2027-03-27' },
+};
+
+function getAdventStartDate(year: number): Date {
+  const christmas = new Date(Date.UTC(year, 11, 25));
+  const dayOfWeek = christmas.getUTCDay();
+  const daysBackToFourthSunday = dayOfWeek === 0 ? 28 : dayOfWeek + 21;
+  return new Date(Date.UTC(year, 11, 25 - daysBackToFourthSunday));
+}
+
+function getSeasonBadge(publishDateStr: string): SeasonBadge | null {
+  const date = new Date(`${publishDateStr}T00:00:00Z`);
+  if (Number.isNaN(date.getTime())) return null;
+
+  const year = date.getUTCFullYear();
+
+  const lent = LENT_RANGES[year];
+  if (lent) {
+    const start = new Date(`${lent.start}T00:00:00Z`);
+    const end = new Date(`${lent.end}T00:00:00Z`);
+    if (date >= start && date <= end) {
+      return { code: 'lent', label: '사순절' };
+    }
+  }
+
+  const adventStart = getAdventStartDate(year);
+  const christmasEve = new Date(Date.UTC(year, 11, 24));
+  if (date >= adventStart && date <= christmasEve) {
+    return { code: 'advent', label: '대림절' };
+  }
+
+  return null;
 }
 
 function getWeekRange(dateStr: string) {
@@ -108,7 +150,7 @@ export default function ThemeQTClient({
     const range = scope === 'week' ? getWeekRange(targetDate) : getMonthRange(targetDate);
 
     const { data, error } = await supabase
-      .from('daily_qt')
+      .from('meditations')
       .select('*')
       .gte('publish_date', range.start)
       .lte('publish_date', range.end)
@@ -153,6 +195,7 @@ export default function ThemeQTClient({
   const isNight = theme === 'night';
   const weekRange = getWeekRange(targetDate);
   const monthLabel = targetDate.slice(0, 7);
+  const seasonBadge = getSeasonBadge(targetDate);
 
   return (
     <>
@@ -363,16 +406,35 @@ export default function ThemeQTClient({
                 }`}
               />
 
-              {/* 성경 범위 배지 */}
-              <div
-                className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-md mb-3.5 tracking-wide ${
-                  isNight
-                    ? 'bg-[#323C48] text-[#E6C35C] border border-[#D4AF37]/25'
-                    : 'bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE]'
-                }`}
-              >
-                <BookOpen className="w-3.5 h-3.5" />
-                {qt.book} {qt.chapter_range}
+              {/* 성경 범위 배지 + 절기 뱃지 */}
+              <div className="flex flex-wrap items-center gap-2 mb-3.5">
+                <div
+                  className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-md tracking-wide ${
+                    isNight
+                      ? 'bg-[#323C48] text-[#E6C35C] border border-[#D4AF37]/25'
+                      : 'bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE]'
+                  }`}
+                >
+                  <BookOpen className="w-3.5 h-3.5" />
+                  {qt.book} {qt.chapter_range}
+                </div>
+
+                {seasonBadge && (
+                  <span
+                    className={`inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-md tracking-wide ${
+                      seasonBadge.code === 'advent'
+                        ? isNight
+                          ? 'bg-indigo-950/80 text-indigo-200 border border-indigo-400/30'
+                          : 'bg-indigo-50 text-indigo-800 border border-indigo-200'
+                        : isNight
+                        ? 'bg-purple-950/80 text-purple-200 border border-purple-400/30'
+                        : 'bg-purple-50 text-purple-800 border border-purple-200'
+                    }`}
+                  >
+                    <Sparkles className="w-3 h-3" />
+                    {seasonBadge.label}
+                  </span>
+                )}
               </div>
 
               {/* 핵심 정체성(Identity) 강조 블록 */}
@@ -544,6 +606,14 @@ export default function ThemeQTClient({
                         {item.commentary}
                       </div>
                     </div>
+
+                    {item.theologian_quote && (
+                      <div className="border-t border-stone-200 pt-1.5">
+                        <p className="text-[9.5px] italic text-stone-700 font-serif">
+                          {item.theologian_quote}
+                        </p>
+                      </div>
+                    )}
 
                     <div className="border-t border-stone-200 pt-2 space-y-1.5">
                       <h3 className="text-[11px] font-bold text-stone-900">
