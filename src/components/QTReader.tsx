@@ -57,31 +57,8 @@ function parseCommentarySections(commentary: string) {
   return found;
 }
 
-export default function QTReader({
-  qt,
-  targetDate,
-  todayStr,
-  initialPlans,
-  theme = 'day',
-}: Props) {
-  const [activeTab, setActiveTab] = useState<TabType>('prayer');
-  const [fontScale, setFontScale] = useState<FontScale>('normal');
-
-  const isNight = theme === 'night';
-
-  const scriptureSizeClass = {
-    normal: 'text-[16.5px] leading-[1.95]',
-    large: 'text-[19.5px] leading-[2.0]',
-    xlarge: 'text-[22.5px] leading-[2.05]',
-  }[fontScale];
-
-  const bodySizeClass = {
-    normal: 'text-[15.5px] leading-[1.85]',
-    large: 'text-[18px] leading-[1.9]',
-    xlarge: 'text-[20.5px] leading-[1.95]',
-  }[fontScale];
-
-  const FontSizeControl = () => (
+function FontSizeControl({ isNight, fontScale, setFontScale }: { isNight: boolean; fontScale: FontScale; setFontScale: (value: FontScale) => void }) {
+  return (
     <div
       className={`inline-flex items-center rounded-lg p-0.5 border ${
         isNight
@@ -142,6 +119,31 @@ export default function QTReader({
       </button>
     </div>
   );
+}
+
+export default function QTReader({
+  qt,
+  targetDate,
+  todayStr,
+  initialPlans,
+  theme = 'day',
+}: Props) {
+  const [activeTab, setActiveTab] = useState<TabType>('prayer');
+  const [fontScale, setFontScale] = useState<FontScale>('normal');
+
+  const isNight = theme === 'night';
+
+  const scriptureSizeClass = {
+    normal: 'text-[16.5px] leading-[1.95]',
+    large: 'text-[19.5px] leading-[2.0]',
+    xlarge: 'text-[22.5px] leading-[2.05]',
+  }[fontScale];
+
+  const bodySizeClass = {
+    normal: 'text-[15.5px] leading-[1.85]',
+    large: 'text-[18px] leading-[1.9]',
+    xlarge: 'text-[20.5px] leading-[1.95]',
+  }[fontScale];
 
   const tabs: { id: TabType; label: string; icon: typeof Heart }[] = [
     { id: 'prayer', label: '기도', icon: Heart },
@@ -277,7 +279,7 @@ export default function QTReader({
                     · 개역한글
                   </span>
                 </div>
-                <FontSizeControl />
+                <FontSizeControl isNight={isNight} fontScale={fontScale} setFontScale={setFontScale} />
               </div>
 
               <div
@@ -335,7 +337,7 @@ export default function QTReader({
                     />
                     말씀 속으로
                   </h3>
-                  <FontSizeControl />
+                  <FontSizeControl isNight={isNight} fontScale={fontScale} setFontScale={setFontScale} />
                 </div>
 
                 {commentarySections.length === 3 ? (

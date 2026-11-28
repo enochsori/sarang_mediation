@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useLocalStorageValue } from '@/hooks/useLocalStorageValue';
 import { ThemeMode } from './ThemeQTClient';
 import { Sparkles, Heart, BookOpen, UserCheck } from 'lucide-react';
 
@@ -10,17 +10,11 @@ interface Props {
 }
 
 export default function OpeningPrayer({ onNextTab, theme = 'day' }: Props) {
-  const [userName, setUserName] = useState('');
+  const [userName, setUserName] = useLocalStorageValue('qt-user-name', '');
   const isNight = theme === 'night';
-
-  useEffect(() => {
-    const savedName = localStorage.getItem('qt-user-name');
-    if (savedName) setUserName(savedName);
-  }, []);
 
   const handleNameChange = (val: string) => {
     setUserName(val);
-    localStorage.setItem('qt-user-name', val);
   };
 
   const displayName = userName.trim() || '000';

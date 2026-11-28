@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import { useLocalStorageValue } from '@/hooks/useLocalStorageValue';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { DailyQT } from '@/types/qt';
@@ -106,8 +107,8 @@ export default function ThemeQTClient({
   youtubeUrl,
   initialPlans,
 }: Props) {
-  const [theme, setTheme] = useState<ThemeMode>('day');
-  const [mounted, setMounted] = useState(false);
+  const [storedTheme, setTheme] = useLocalStorageValue('qt-theme-mode', 'day');
+  const theme: ThemeMode = storedTheme === 'night' ? 'night' : 'day';
   const [printMenuOpen, setPrintMenuOpen] = useState(false);
   const [printingScope, setPrintingScope] = useState<'week' | 'month' | null>(null);
   const [printItems, setPrintItems] = useState<DailyQT[]>([]);
@@ -116,14 +117,6 @@ export default function ThemeQTClient({
   >({});
 
   const menuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const savedTheme = localStorage.getItem('qt-theme-mode') as ThemeMode | null;
-    if (savedTheme === 'day' || savedTheme === 'night') {
-      setTheme(savedTheme);
-    }
-    setMounted(true);
-  }, []);
 
   useEffect(() => {
     const handleOutside = (e: MouseEvent) => {
@@ -140,7 +133,6 @@ export default function ThemeQTClient({
   const toggleTheme = () => {
     const nextTheme: ThemeMode = theme === 'day' ? 'night' : 'day';
     setTheme(nextTheme);
-    localStorage.setItem('qt-theme-mode', nextTheme);
   };
 
   const handleBatchPrint = async (scope: 'week' | 'month') => {
@@ -300,7 +292,7 @@ export default function ThemeQTClient({
                     : 'bg-white hover:bg-[#F8FAFC] border-[#CBD5E1] text-[#2563EB]'
                 }`}
               >
-                {mounted && isNight ? (
+                {isNight ? (
                   <>
                     <Sun className="w-3.5 h-3.5 text-[#D4AF37]" />
                     <span className="hidden sm:inline">Day</span>

@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import { useLocalStorageValue } from '@/hooks/useLocalStorageValue';
 import { ThemeMode } from './ThemeQTClient';
 import { PenLine, Check, Copy } from 'lucide-react';
 
@@ -11,27 +12,26 @@ interface Props {
 }
 
 export default function MeditationNote({ date, title, theme = 'day' }: Props) {
-  const storageKey = `qt-note-${date}`;
-  const [verseNote, setVerseNote] = useState('');
-  const [actionNote, setActionNote] = useState('');
+  return <NoteEditor key={date} date={date} title={title} theme={theme} />;
+}
+
+function NoteEditor({ date, title, theme }: Props) {
+  const [raw, write] = useLocalStorageValue(`qt-note-${date}`, '');
+  let stored = { verseNote: '', actionNote: '' };
+  try {
+    const parsed = JSON.parse(raw || '{}');
+    stored = { verseNote: typeof parsed?.verseNote === 'string' ? parsed.verseNote : '', actionNote: typeof parsed?.actionNote === 'string' ? parsed.actionNote : '' };
+  } catch { /* Invalid stored data: show empty fields. */ }
+  const [verseDraft, setVerseNote] = useState<string | null>(null);
+  const [actionDraft, setActionNote] = useState<string | null>(null);
+  const verseNote = verseDraft ?? stored.verseNote;
+  const actionNote = actionDraft ?? stored.actionNote;
   const [saved, setSaved] = useState(false);
   const [copied, setCopied] = useState(false);
   const isNight = theme === 'night';
 
-  useEffect(() => {
-    const savedData = localStorage.getItem(storageKey);
-    if (savedData) {
-      const parsed = JSON.parse(savedData);
-      setVerseNote(parsed.verseNote || '');
-      setActionNote(parsed.actionNote || '');
-    } else {
-      setVerseNote('');
-      setActionNote('');
-    }
-  }, [storageKey]);
-
   const handleSave = () => {
-    localStorage.setItem(storageKey, JSON.stringify({ verseNote, actionNote }));
+    write(JSON.stringify({ verseNote, actionNote }));
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
   };

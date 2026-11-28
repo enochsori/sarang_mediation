@@ -42,7 +42,7 @@ export default function ReadingPlanCalendar({
     });
     return map;
   });
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const mm = String(viewMonth).padStart(2, '0');
@@ -51,15 +51,17 @@ export default function ReadingPlanCalendar({
     const endDate = `${viewYear}-${mm}-${String(lastDay).padStart(2, '0')}`;
 
     let isMounted = true;
-    setLoading(true);
 
     supabase
       .from('meditations')
       .select('publish_date, book, chapter_range')
       .gte('publish_date', startDate)
       .lte('publish_date', endDate)
-      .then(({ data }) => {
+      .then(({ data, error }) => {
         if (!isMounted) return;
+        if (error) {
+          console.error("Failed to load reading plan:", error.message);
+        }
         if (data) {
           const map: Record<string, PlanItem> = {};
           data.forEach((item) => {
@@ -76,6 +78,7 @@ export default function ReadingPlanCalendar({
   }, [viewYear, viewMonth]);
 
   const handlePrevMonth = () => {
+    setLoading(true);
     if (viewMonth === 1) {
       setViewYear(viewYear - 1);
       setViewMonth(12);
@@ -85,6 +88,8 @@ export default function ReadingPlanCalendar({
   };
 
   const handleNextMonth = () => {
+    if (!canGoNextMonth) return;
+    setLoading(true);
     if (viewMonth === 12) {
       setViewYear(viewYear + 1);
       setViewMonth(1);
