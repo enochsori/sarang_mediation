@@ -437,9 +437,17 @@ export default function ThemeQTClient({
                 )}
               </div>
 
+              <h2
+                className={`text-xl sm:text-[25px] font-bold leading-snug tracking-tight mb-4 qt-desktop-title ${
+                  isNight ? 'text-white' : 'text-[#0F172A]'
+                }`}
+              >
+                {qt.title}
+              </h2>
+
               {/* 핵심 정체성(Identity) 강조 블록 */}
               <div
-                className={`mb-4 pl-3 border-l-2 py-2 pr-3 rounded-r-lg ${
+                className={`mb-0 pl-3 border-l-2 py-2 pr-3 rounded-r-lg ${
                   isNight
                     ? 'border-[#D4AF37] bg-[#222932]'
                     : 'border-[#2563EB] bg-[#F8FAFC]'
@@ -472,21 +480,13 @@ export default function ThemeQTClient({
                 </p>
               </div>
 
-              <h2
-                className={`text-xl sm:text-[25px] font-bold leading-snug tracking-tight mb-5 ${
-                  isNight ? 'text-white' : 'text-[#0F172A]'
-                }`}
-              >
-                {qt.title}
-              </h2>
-
               {/* 오늘의 찬양 */}
               {qt.praise_song && youtubeUrl && (
                 <a
                   href={youtubeUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={`group flex items-center justify-between gap-3 text-xs rounded-xl px-4 py-3 border transition ${
+                  className={`group mt-4 flex items-center justify-between gap-3 text-xs rounded-xl px-4 py-3 border transition ${
                     isNight
                       ? 'text-[#CBD2DC] bg-[#1F252D] hover:bg-[#2C3540] border-[#3A4452] hover:border-[#D4AF37]/50'
                       : 'text-[#475569] bg-[#F8FAFC] hover:bg-[#EFF6FF]/60 border-[#E2E5E9] hover:border-[#2563EB]/40'

@@ -100,3 +100,13 @@ body {
     color: #111827 !important;
   }
 }
+/* Phase 1: desktop reading typography; print styles remain unchanged. */
+@media screen and (min-width: 768px) {
+  .qt-desktop-title { font-size: 1.875rem; line-height: 1.4; letter-spacing: -0.025em; }
+  .qt-desktop-heading { font-size: 1.125rem; line-height: 1.5; }
+  .qt-desktop-body { font-size: 1.0625rem; line-height: 1.8; }
+  .qt-desktop-guide { font-size: 0.9375rem; line-height: 1.7; }
+  .qt-desktop-quote { font-size: 1.5rem; line-height: 1.65; }
+  .qt-desktop-title, .qt-desktop-body, .qt-desktop-guide { word-break: keep-all; overflow-wrap: anywhere; }
+  .qt-screen-only :is(button, a, input):focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+}

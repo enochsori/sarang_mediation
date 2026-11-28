@@ -29,7 +29,7 @@ export default function MeditationGuide({
     >
       <div className="flex items-center justify-between mb-1">
         <h3
-          className={`text-sm font-bold flex items-center gap-2 ${
+          className={`text-sm qt-desktop-heading font-bold flex items-center gap-2 ${
             isNight ? 'text-slate-100' : 'text-slate-900'
           }`}
         >
@@ -39,7 +39,7 @@ export default function MeditationGuide({
           묵상과 나눔 가이드
         </h3>
         <span
-          className={`text-[11px] ${isNight ? 'text-slate-500' : 'text-slate-400'}`}
+          className={`text-[11px] md:text-xs ${isNight ? 'text-slate-400' : 'text-slate-600'}`}
         >
           질문을 눌러 묵상 포인트 보기
         </span>
@@ -59,7 +59,7 @@ export default function MeditationGuide({
           }`}
         >
           <span
-            className={`text-[13.5px] font-bold tracking-wide ${
+            className={`text-[13.5px] md:text-base font-bold tracking-wide ${
               isNight ? 'text-[#C5A67C]' : 'text-[#8C6D4F]'
             }`}
           >
@@ -79,7 +79,7 @@ export default function MeditationGuide({
             }`}
           >
             <p
-              className={`text-sm leading-relaxed whitespace-pre-line ${
+              className={`text-sm qt-desktop-body leading-relaxed whitespace-pre-line ${
                 isNight ? 'text-slate-200' : 'text-slate-800'
               }`}
             >
@@ -103,7 +103,7 @@ export default function MeditationGuide({
           }`}
         >
           <span
-            className={`text-[13.5px] font-bold tracking-wide ${
+            className={`text-[13.5px] md:text-base font-bold tracking-wide ${
               isNight ? 'text-[#9CC0DC]' : 'text-[#2B4C65]'
             }`}
           >
@@ -123,7 +123,7 @@ export default function MeditationGuide({
             }`}
           >
             <p
-              className={`text-sm leading-relaxed whitespace-pre-line ${
+              className={`text-sm qt-desktop-body leading-relaxed whitespace-pre-line ${
                 isNight ? 'text-slate-200' : 'text-slate-800'
               }`}
             >

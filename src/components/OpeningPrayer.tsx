@@ -70,7 +70,7 @@ export default function OpeningPrayer({ onNextTab, theme = 'day' }: Props) {
         </span>
 
         <blockquote
-          className={`text-lg sm:text-xl font-bold leading-snug font-serif pt-0.5 ${
+          className={`text-lg sm:text-xl qt-desktop-quote font-bold leading-snug font-serif pt-0.5 ${
             isNight ? 'text-white' : 'text-slate-900'
           }`}
         >
@@ -80,7 +80,7 @@ export default function OpeningPrayer({ onNextTab, theme = 'day' }: Props) {
 
       <section className={`rounded-3xl p-6 sm:p-8 space-y-4 ${cardClass}`}>
         <h3
-          className={`text-sm font-bold flex items-center gap-2 ${
+          className={`text-sm qt-desktop-heading font-bold flex items-center gap-2 ${
             isNight ? 'text-slate-100' : 'text-slate-900'
           }`}
         >
@@ -108,7 +108,7 @@ export default function OpeningPrayer({ onNextTab, theme = 'day' }: Props) {
                 {item.label}
               </span>
               <p
-                className={`text-sm leading-relaxed ${
+                className={`text-sm qt-desktop-body leading-relaxed ${
                   isNight ? 'text-slate-300' : 'text-slate-700'
                 }`}
               >
@@ -128,7 +128,7 @@ export default function OpeningPrayer({ onNextTab, theme = 'day' }: Props) {
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3
-            className={`text-sm font-bold flex items-center gap-2 ${
+            className={`text-sm qt-desktop-heading font-bold flex items-center gap-2 ${
               isNight ? 'text-slate-100' : 'text-slate-900'
             }`}
           >
@@ -150,13 +150,14 @@ export default function OpeningPrayer({ onNextTab, theme = 'day' }: Props) {
             />
             <input
               type="text"
+              aria-label="내 이름"
               value={userName}
               onChange={(e) => handleNameChange(e.target.value)}
               placeholder="내 이름 입력 (예: 에녹)"
-              className={`w-32 text-xs focus:outline-none bg-transparent ${
+              className={`w-32 md:w-40 text-xs md:text-sm focus:outline-none bg-transparent ${
                 isNight
-                  ? 'text-slate-100 placeholder:text-slate-500'
-                  : 'text-slate-800 placeholder:text-slate-400'
+                  ? 'text-slate-100 placeholder:text-slate-400'
+                  : 'text-slate-800 placeholder:text-slate-500'
               }`}
             />
           </div>
@@ -182,7 +183,7 @@ export default function OpeningPrayer({ onNextTab, theme = 'day' }: Props) {
                 {item.label}
               </span>
               <p
-                className={`text-sm font-semibold ${
+                className={`text-sm qt-desktop-body font-semibold ${
                   isNight ? 'text-slate-100' : 'text-slate-800'
                 }`}
               >
@@ -195,7 +196,7 @@ export default function OpeningPrayer({ onNextTab, theme = 'day' }: Props) {
 
       <section className={`rounded-3xl p-6 sm:p-8 space-y-4 ${cardClass}`}>
         <h3
-          className={`text-sm font-bold flex items-center gap-2 ${
+          className={`text-sm qt-desktop-heading font-bold flex items-center gap-2 ${
             isNight ? 'text-slate-100' : 'text-slate-900'
           }`}
         >
@@ -223,7 +224,7 @@ export default function OpeningPrayer({ onNextTab, theme = 'day' }: Props) {
                 Step {item.label}
               </span>
               <p
-                className={`text-xs font-medium leading-relaxed ${
+                className={`text-xs qt-desktop-guide font-medium leading-relaxed ${
                   isNight ? 'text-slate-300' : 'text-slate-700'
                 }`}
               >
@@ -238,7 +239,7 @@ export default function OpeningPrayer({ onNextTab, theme = 'day' }: Props) {
         <button
           type="button"
           onClick={onNextTab}
-          className={`w-full sm:w-auto text-xs font-bold px-6 py-3.5 rounded-2xl shadow-sm transition cursor-pointer ${
+          className={`w-full sm:w-auto text-xs md:text-sm font-bold px-6 py-3.5 rounded-2xl shadow-sm transition cursor-pointer ${
             isNight
               ? 'text-[#0F1419] bg-[#9CC0DC] hover:bg-[#B2D0E8]'
               : 'text-white bg-[#2B4C65] hover:bg-[#1E374B]'

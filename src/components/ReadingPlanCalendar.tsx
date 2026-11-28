@@ -121,7 +121,7 @@ export default function ReadingPlanCalendar({
             className={`w-4 h-4 ${isNight ? 'text-[#9CC0DC]' : 'text-[#2B4C65]'}`}
           />
           <h3
-            className={`text-sm font-bold ${
+            className={`text-sm qt-desktop-heading font-bold ${
               isNight ? 'text-slate-100' : 'text-slate-900'
             }`}
           >
@@ -158,7 +158,7 @@ export default function ReadingPlanCalendar({
             <ChevronLeft className="w-4 h-4" />
           </button>
           <span
-            className={`px-2 text-xs font-bold tabular-nums ${
+            className={`px-2 text-xs md:text-sm font-bold tabular-nums ${
               isNight ? 'text-slate-200' : 'text-slate-800'
             }`}
           >
@@ -251,6 +251,9 @@ export default function ReadingPlanCalendar({
                 key={fullDate}
                 type="button"
                 disabled={isBeyondMax}
+                aria-pressed={isSelected}
+                aria-current={isToday ? "date" : undefined}
+                title={plan ? `${fullDate} ${plan.book} ${plan.chapter_range}` : fullDate}
                 onClick={() => handleCellClick(fullDate, isBeyondMax)}
                 className={`min-h-[82px] sm:min-h-[96px] p-2 sm:p-2.5 text-left flex flex-col justify-between transition relative ${
                   isSelected
@@ -294,7 +297,7 @@ export default function ReadingPlanCalendar({
                 {plan ? (
                   <div className="mt-2 space-y-0.5 leading-tight">
                     <div
-                      className={`text-[11px] sm:text-xs font-semibold truncate ${
+                      className={`text-[11px] sm:text-xs md:text-sm font-semibold truncate ${
                         isBeyondMax
                           ? isNight
                             ? 'text-slate-600'
@@ -307,7 +310,7 @@ export default function ReadingPlanCalendar({
                       {plan.book}
                     </div>
                     <div
-                      className={`text-[10px] sm:text-[11px] truncate tabular-nums ${
+                      className={`text-[10px] sm:text-[11px] md:text-xs truncate tabular-nums ${
                         isBeyondMax
                           ? isNight
                             ? 'text-slate-700'
