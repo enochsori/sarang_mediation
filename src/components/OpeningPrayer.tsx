@@ -52,7 +52,7 @@ export default function OpeningPrayer({ onNextTab, theme = 'day' }: Props) {
 
   return (
     <div className="space-y-5">
-      <section className={`rounded-3xl p-6 sm:p-8 space-y-3 ${cardClass}`}>
+      <section className={`qt-mobile-card rounded-3xl p-6 sm:p-8 space-y-3 ${cardClass}`}>
         <span
           className={`inline-block text-[11px] font-bold tracking-wider px-3 py-1 rounded-full ${
             isNight
@@ -72,7 +72,7 @@ export default function OpeningPrayer({ onNextTab, theme = 'day' }: Props) {
         </blockquote>
       </section>
 
-      <section className={`rounded-3xl p-6 sm:p-8 space-y-4 ${cardClass}`}>
+      <section className={`qt-mobile-card rounded-3xl p-6 sm:p-8 space-y-4 ${cardClass}`}>
         <h3
           className={`text-sm qt-desktop-heading font-bold flex items-center gap-2 ${
             isNight ? 'text-slate-100' : 'text-slate-900'
@@ -86,7 +86,7 @@ export default function OpeningPrayer({ onNextTab, theme = 'day' }: Props) {
           {prayers.map((item) => (
             <div
               key={item.label}
-              className={`flex items-start gap-3 rounded-2xl p-4 border ${
+              className={`flex items-start gap-3 qt-mobile-inner rounded-2xl p-4 border ${
                 isNight
                   ? 'bg-[#11171D] border-slate-800/80'
                   : 'bg-[#F8F9FB] border-slate-100'
@@ -114,13 +114,13 @@ export default function OpeningPrayer({ onNextTab, theme = 'day' }: Props) {
       </section>
 
       <section
-        className={`rounded-3xl p-6 sm:p-8 border space-y-4 ${
+        className={`qt-mobile-card rounded-3xl p-6 sm:p-8 border space-y-4 ${
           isNight
             ? 'bg-[#192028] border-[#C5A67C]/20'
             : 'bg-[#F6F5F2] border-[#E6E2D8]'
         }`}
       >
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="qt-mobile-name-row flex flex-wrap items-center justify-between gap-2">
           <h3
             className={`text-sm qt-desktop-heading font-bold flex items-center gap-2 ${
               isNight ? 'text-slate-100' : 'text-slate-900'
@@ -133,7 +133,7 @@ export default function OpeningPrayer({ onNextTab, theme = 'day' }: Props) {
           </h3>
 
           <div
-            className={`flex items-center gap-1.5 rounded-xl px-2.5 py-1 border ${
+            className={`qt-mobile-name flex items-center gap-1.5 rounded-xl px-2.5 py-1 border ${
               isNight
                 ? 'bg-[#11171D] border-slate-700/80'
                 : 'bg-white border-slate-200/80'
@@ -161,7 +161,7 @@ export default function OpeningPrayer({ onNextTab, theme = 'day' }: Props) {
           {declarations.map((item) => (
             <div
               key={item.label}
-              className={`flex items-center gap-3 rounded-2xl px-4 py-3.5 border ${
+              className={`flex items-center gap-3 qt-mobile-inner rounded-2xl px-4 py-3.5 border ${
                 isNight
                   ? 'bg-[#12181F] border-slate-800/80'
                   : 'bg-white/90 border-[#E6E2D8]/80'
@@ -188,7 +188,7 @@ export default function OpeningPrayer({ onNextTab, theme = 'day' }: Props) {
         </div>
       </section>
 
-      <section className={`rounded-3xl p-6 sm:p-8 space-y-4 ${cardClass}`}>
+      <section className={`qt-mobile-card rounded-3xl p-6 sm:p-8 space-y-4 ${cardClass}`}>
         <h3
           className={`text-sm qt-desktop-heading font-bold flex items-center gap-2 ${
             isNight ? 'text-slate-100' : 'text-slate-900'
@@ -198,11 +198,11 @@ export default function OpeningPrayer({ onNextTab, theme = 'day' }: Props) {
           3. 말씀 읽기 가이드
         </h3>
 
-        <div className="grid sm:grid-cols-3 gap-2.5">
+        <div className="qt-mobile-steps grid sm:grid-cols-3 gap-2.5">
           {guides.map((item) => (
             <div
               key={item.label}
-              className={`rounded-2xl p-4 border space-y-1.5 ${
+              className={`qt-mobile-inner rounded-2xl p-4 border space-y-1.5 ${
                 isNight
                   ? 'bg-[#11171D] border-slate-800/80'
                   : 'bg-[#F8F9FB] border-slate-200/60'

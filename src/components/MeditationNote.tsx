@@ -45,7 +45,7 @@ function NoteEditor({ date, title, theme }: Props) {
 
   return (
     <section
-      className={`rounded-3xl p-7 border ${
+      className={`qt-mobile-card rounded-3xl p-7 border ${
         isNight
           ? 'bg-[#161D24] border-slate-800/90 shadow-[0_10px_28px_-8px_rgba(0,0,0,0.45)]'
           : 'bg-white border-slate-200/80 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.03)]'

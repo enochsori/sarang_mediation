@@ -114,13 +114,13 @@ export default function ReadingPlanCalendar({
 
   return (
     <section
-      className={`rounded-3xl p-5 sm:p-7 border space-y-5 ${
+      className={`qt-mobile-calendar rounded-3xl p-5 sm:p-7 border space-y-5 ${
         isNight
           ? 'bg-[#161D24] border-slate-800/90 shadow-[0_10px_28px_-8px_rgba(0,0,0,0.45)]'
           : 'bg-white border-slate-200/80 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.03)]'
       }`}
     >
-      <div className="flex items-center justify-between">
+      <div className="qt-mobile-calendar-header flex items-center justify-between">
         <div className="flex items-center gap-2">
           <CalendarDays
             className={`w-4 h-4 ${isNight ? 'text-[#9CC0DC]' : 'text-[#2B4C65]'}`}
@@ -193,7 +193,7 @@ export default function ReadingPlanCalendar({
         }`}
       >
         <div
-          className={`grid grid-cols-7 border-b text-center py-2.5 text-xs font-bold ${
+          className={`qt-mobile-weekdays grid grid-cols-7 border-b text-center py-2.5 text-xs font-bold ${
             isNight
               ? 'bg-[#11171D] border-slate-800'
               : 'bg-[#F8F9FB] border-slate-200'
@@ -209,7 +209,7 @@ export default function ReadingPlanCalendar({
         </div>
 
         <div
-          className={`grid grid-cols-7 gap-px ${
+          className={`qt-mobile-calendar-grid grid grid-cols-7 gap-px ${
             isNight ? 'bg-slate-800' : 'bg-slate-200'
           }`}
         >
@@ -221,7 +221,7 @@ export default function ReadingPlanCalendar({
               return (
                 <div
                   key={`blank-${idx}`}
-                  className={`min-h-[82px] sm:min-h-[96px] ${
+                  className={`qt-mobile-calendar-blank min-h-[82px] sm:min-h-[96px] ${
                     isNight ? 'bg-[#0E1318]' : 'bg-slate-50/60'
                   }`}
                 />
@@ -260,7 +260,7 @@ export default function ReadingPlanCalendar({
                 aria-current={isToday ? "date" : undefined}
                 title={plan ? `${fullDate} ${plan.book} ${plan.chapter_range}` : fullDate}
                 onClick={() => handleCellClick(fullDate, isBeyondMax)}
-                className={`min-h-[82px] sm:min-h-[96px] p-2 sm:p-2.5 text-left flex flex-col justify-between transition relative ${
+                className={`qt-mobile-calendar-cell min-h-[82px] sm:min-h-[96px] p-2 sm:p-2.5 text-left flex flex-col justify-between transition relative ${
                   isSelected
                     ? isNight
                       ? 'bg-[#1F2D3D] ring-2 ring-inset ring-[#9CC0DC]'
@@ -300,7 +300,7 @@ export default function ReadingPlanCalendar({
                 </div>
 
                 {plan ? (
-                  <div className="mt-2 space-y-0.5 leading-tight">
+                  <div className="qt-mobile-plan-detail mt-2 space-y-0.5 leading-tight">
                     <div
                       className={`text-[11px] sm:text-xs md:text-sm font-semibold truncate ${
                         isBeyondMax

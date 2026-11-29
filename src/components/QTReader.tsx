@@ -60,7 +60,7 @@ function parseCommentarySections(commentary: string) {
 function FontSizeControl({ isNight, fontScale, setFontScale }: { isNight: boolean; fontScale: FontScale; setFontScale: (value: FontScale) => void }) {
   return (
     <div
-      className={`inline-flex items-center rounded-lg p-0.5 border ${
+      className={`qt-mobile-font-control inline-flex items-center rounded-lg p-0.5 border ${
         isNight
           ? 'bg-[#11171D] border-slate-800'
           : 'bg-[#F4F5F7] border-slate-200/70'
@@ -153,6 +153,13 @@ export default function QTReader({
     { id: 'plan', label: '읽기표', icon: CalendarDays },
   ];
 
+  const changeTab = (tab: TabType) => {
+    setActiveTab(tab);
+    if (window.matchMedia("(max-width: 767px)").matches) {
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+  };
+
   const commentarySections = qt ? parseCommentarySections(qt.commentary || '') : [];
 
   return (
@@ -160,10 +167,10 @@ export default function QTReader({
       {/* 100% 고정 너비 5단 세그먼트 탭 바 */}
       <nav
         aria-label="묵상 순서 메뉴"
-        className={`grid grid-cols-5 gap-1 p-1.5 rounded-2xl border transition-colors ${
+        className={`qt-mobile-nav grid grid-cols-5 gap-1 p-1.5 rounded-2xl border transition-colors ${
           isNight
             ? 'bg-[#161D24] border-slate-800/90'
-            : 'bg-[#ECEAE4]/80 border-slate-200/60'
+            : 'bg-[#ECEAE4]/80 border-slate-200/60 qt-mobile-nav-day'
         }`}
       >
         {tabs.map(({ id, label, icon: Icon }) => {
@@ -172,7 +179,7 @@ export default function QTReader({
             <button
               key={id}
               type="button"
-              onClick={() => setActiveTab(id)}
+              onClick={() => changeTab(id)}
               aria-pressed={active}
               className={`flex items-center justify-center gap-1 py-2.5 rounded-xl text-xs md:text-sm tracking-tight transition-all cursor-pointer ${
                 active
@@ -185,7 +192,7 @@ export default function QTReader({
               }`}
             >
               <Icon
-                className={`w-3.5 h-3.5 hidden sm:inline ${
+                className={`qt-mobile-nav-icon w-3.5 h-3.5 hidden sm:inline ${
                   isNight ? 'text-[#C5A67C]' : 'text-[#9A7B56]'
                 }`}
               />
@@ -197,13 +204,13 @@ export default function QTReader({
 
       {/* 탭 0: 시작 기도 & 영적 선포 */}
       {activeTab === 'prayer' ? (
-        <OpeningPrayer onNextTab={() => setActiveTab('scripture')} theme={theme} />
+        <OpeningPrayer onNextTab={() => changeTab('scripture')} theme={theme} />
       ) : activeTab === 'plan' ? (
         <ReadingPlanCalendar
           targetDate={targetDate}
           todayStr={todayStr}
           initialPlans={initialPlans}
-          onSelectComplete={() => setActiveTab('prayer')}
+          onSelectComplete={() => changeTab('prayer')}
           theme={theme}
         />
       ) : !qt ? (
@@ -224,7 +231,7 @@ export default function QTReader({
           <div className="flex items-center justify-center gap-2.5">
             <button
               type="button"
-              onClick={() => setActiveTab('plan')}
+              onClick={() => changeTab('plan')}
               className={`text-xs md:text-sm font-semibold px-4 py-2.5 rounded-xl cursor-pointer transition ${
                 isNight
                   ? 'text-slate-200 bg-[#23303E] hover:bg-[#2C3C4E]'
@@ -252,14 +259,14 @@ export default function QTReader({
           {/* 탭 1: 성경 본문 */}
           {activeTab === 'scripture' && (
             <section
-              className={`rounded-3xl p-7 sm:p-9 border space-y-6 ${
+              className={`qt-mobile-card rounded-3xl p-7 sm:p-9 border space-y-6 ${
                 isNight
                   ? 'bg-[#161D24] border-slate-800/90 shadow-[0_10px_28px_-8px_rgba(0,0,0,0.45)]'
                   : 'bg-white border-slate-200/70 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.03)]'
               }`}
             >
               <div
-                className={`flex items-center justify-between pb-4 border-b ${
+                className={`qt-mobile-reading-header flex items-center justify-between pb-4 border-b ${
                   isNight ? 'border-slate-800' : 'border-slate-100'
                 }`}
               >
@@ -297,8 +304,8 @@ export default function QTReader({
               >
                 <button
                   type="button"
-                  onClick={() => setActiveTab('meditation')}
-                  className={`text-xs md:text-sm font-semibold px-4 py-2.5 rounded-xl transition cursor-pointer ${
+                  onClick={() => changeTab('meditation')}
+                  className={`text-xs md:text-sm qt-mobile-next font-semibold px-4 py-2.5 rounded-xl transition cursor-pointer ${
                     isNight
                       ? 'text-[#9CC0DC] bg-[#1E2A36] hover:bg-[#263544] border border-[#7CA5C4]/20'
                       : 'text-[#2B4C65] bg-[#EFF4F8] hover:bg-[#E1EBF3]'
@@ -314,14 +321,14 @@ export default function QTReader({
           {activeTab === 'meditation' && (
             <div className="space-y-6">
               <section
-                className={`rounded-3xl p-7 sm:p-9 border ${
+                className={`qt-mobile-card rounded-3xl p-7 sm:p-9 border ${
                   isNight
                     ? 'bg-[#161D24] border-slate-800/90 shadow-[0_10px_28px_-8px_rgba(0,0,0,0.45)]'
                     : 'bg-white border-slate-200/70 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.03)]'
                 }`}
               >
                 <div
-                  className={`flex items-center justify-between mb-5 pb-3.5 border-b ${
+                  className={`qt-mobile-reading-header flex items-center justify-between mb-5 pb-3.5 border-b ${
                     isNight ? 'border-slate-800' : 'border-slate-100'
                   }`}
                 >
@@ -413,7 +420,7 @@ export default function QTReader({
               />
 
               <section
-                className={`rounded-3xl p-7 sm:p-8 border ${
+                className={`qt-mobile-card rounded-3xl p-7 sm:p-8 border ${
                   isNight
                     ? 'bg-[#192028] border-[#C5A67C]/20'
                     : 'bg-[#F6F5F2] border-[#E6E2D8]'
@@ -446,8 +453,8 @@ export default function QTReader({
               <div className="flex justify-end">
                 <button
                   type="button"
-                  onClick={() => setActiveTab('note')}
-                  className={`text-xs md:text-sm font-semibold px-5 py-3 rounded-xl transition cursor-pointer ${
+                  onClick={() => changeTab('note')}
+                  className={`text-xs md:text-sm qt-mobile-next font-semibold px-5 py-3 rounded-xl transition cursor-pointer ${
                     isNight
                       ? 'text-[#0F1419] bg-[#9CC0DC] hover:bg-[#B2D0E8]'
                       : 'text-white bg-[#2B4C65] hover:bg-[#1E374B]'

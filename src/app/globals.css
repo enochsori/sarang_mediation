@@ -110,3 +110,45 @@ body {
   .qt-desktop-title, .qt-desktop-body, .qt-desktop-guide { word-break: keep-all; overflow-wrap: anywhere; }
   .qt-screen-only :is(button, a, input):focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 }
+
+/* Phase 2: phone layout only; desktop and print unchanged. */
+@media screen and (max-width: 767px) {
+  .qt-mobile-shell { padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
+  .qt-mobile-header { flex-direction: column; align-items: stretch; gap: 8px; padding: 10px 16px; }
+  .qt-mobile-header-actions { width: 100%; gap: 6px; }
+  .qt-mobile-date { flex: 1; justify-content: space-between; min-width: 0; }
+  .qt-mobile-header-actions button, .qt-mobile-date a, .qt-mobile-date button { min-height: 44px; min-width: 44px; justify-content: center; }
+  .qt-mobile-main { padding: 16px 12px 0; }
+  .qt-mobile-hero, .qt-mobile-card { padding: 16px; border-radius: 16px; min-width: 0; }
+  .qt-desktop-title { font-size: 23px; line-height: 1.45; }
+  .qt-desktop-heading { font-size: 17px; line-height: 1.5; }
+  .qt-desktop-body { font-size: 16px; line-height: 1.85; }
+  .qt-desktop-guide { font-size: 15px; line-height: 1.75; }
+  .qt-desktop-quote { font-size: 21px; line-height: 1.65; }
+  .qt-mobile-main :is(p,h1,h2,h3) { overflow-wrap: anywhere; word-break: keep-all; }
+  .qt-mobile-nav { position: fixed; inset: auto 0 0; z-index: 30; border-radius: 0; margin: 0; padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -3px 16px #00000012; }
+  .qt-mobile-nav-day { background: #f4f3ef; }
+  .qt-mobile-nav button { flex-direction: column; gap: 4px; min-height: 56px; padding: 6px 2px; font-size: 12px; }
+  .qt-mobile-nav-icon { display: block; width: 20px; height: 20px; }
+  .qt-mobile-inner { padding: 12px; gap: 8px; }
+  .qt-mobile-name-row { flex-direction: column; align-items: stretch; }
+  .qt-mobile-name { min-height: 44px; }
+  .qt-mobile-name input { width: 100%; font-size: 16px; min-width: 0; }
+  .qt-mobile-steps { grid-template-columns: 1fr; }
+  .qt-mobile-next { width: 100%; min-height: 44px; }
+  .qt-mobile-reading-header { flex-wrap: wrap; gap: 12px; }
+  .qt-mobile-font-control button { min-width: 44px; min-height: 44px; }
+  .qt-mobile-question { padding: 14px; }
+  .qt-mobile-question span { font-size: 16px; }
+  .qt-mobile-calendar { padding: 12px; border-radius: 16px; }
+  .qt-mobile-calendar-header { flex-wrap: wrap; gap: 10px; }
+  .qt-mobile-calendar-header button { min-width: 44px; min-height: 44px; }
+  .qt-mobile-weekdays, .qt-mobile-calendar-blank { display: none; }
+  .qt-mobile-calendar-grid { grid-template-columns: minmax(0, 1fr); }
+  .qt-mobile-calendar-cell { min-height: 52px; flex-direction: row; align-items: center; gap: 12px; padding: 12px; }
+  .qt-mobile-calendar-cell > div:first-child { width: auto; flex: 0 0 64px; gap: 4px; }
+  .qt-mobile-plan-detail { flex: 1; min-width: 0; margin: 0; text-align: right; }
+  .qt-mobile-plan-detail > div { white-space: normal; overflow-wrap: anywhere; font-size: 14px; }
+  .qt-mobile-shell textarea { font-size: 16px; }
+  .qt-mobile-shell :is(button,a,input,textarea):focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+}

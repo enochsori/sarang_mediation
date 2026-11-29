@@ -91,9 +91,10 @@ function getMonthRange(dateStr: string) {
   const [y, m] = dateStr.split('-').map(Number);
   const mm = String(m).padStart(2, '0');
   const lastDay = new Date(y, m, 0).getDate();
+  const dd = String(lastDay).padStart(2, '0');
   return {
-    start: `${y}-${mm}-01`,
-    end: `${y}-${mm}-${String(lastDay).padStart(2, '0')}`,
+    start: [y, mm, '01'].join('-'),
+    end: [y, mm, dd].join('-'),
   };
 }
 
@@ -193,7 +194,7 @@ export default function ThemeQTClient({
     <>
       {/* 화면용 UI (인쇄 시 숨김) */}
       <div
-        className={`qt-screen-only min-h-screen pb-24 transition-colors duration-200 ${
+        className={`qt-screen-only qt-mobile-shell min-h-screen pb-24 transition-colors duration-200 ${
           isNight
             ? 'bg-[#1F252D] text-[#E6E9EE] selection:bg-[#D4AF37] selection:text-[#1A1F26]'
             : 'bg-[#F3F4F6] text-[#1E293B] selection:bg-[#2563EB] selection:text-white'
@@ -207,7 +208,7 @@ export default function ThemeQTClient({
               : 'bg-white/90 border-[#E2E5E9]'
           }`}
         >
-          <div className="max-w-2xl mx-auto px-4 sm:px-5 py-3.5 sm:py-4 flex items-center justify-between gap-2">
+          <div className="qt-mobile-header max-w-2xl mx-auto px-4 sm:px-5 py-3.5 sm:py-4 flex items-center justify-between gap-2">
             <div className="min-w-0">
               <span
                 className={`text-[10px] font-bold tracking-[0.2em] uppercase block mb-0.5 ${
@@ -225,10 +226,10 @@ export default function ThemeQTClient({
               </h1>
             </div>
 
-            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <div className="qt-mobile-header-actions flex items-center gap-1.5 sm:gap-2 shrink-0">
               {/* 날짜 이전/다음 내비게이션 */}
               <div
-                className={`flex items-center gap-0.5 rounded-lg px-1 py-1 border ${
+                className={`qt-mobile-date flex items-center gap-0.5 rounded-lg px-1 py-1 border ${
                   isNight
                     ? 'bg-[#28303A] border-[#3A4452]'
                     : 'bg-[#F8FAFC] border-[#CBD5E1]'
@@ -306,7 +307,7 @@ export default function ThemeQTClient({
               </button>
 
               {/* 주간 / 월간 일괄 프린트 메뉴 */}
-              <div className="relative" ref={menuRef}>
+              <div className="relative hidden md:block" ref={menuRef}>
                 <button
                   type="button"
                   disabled={printingScope !== null}
@@ -381,11 +382,11 @@ export default function ThemeQTClient({
           </div>
         </header>
 
-        <main className="max-w-2xl mx-auto px-4 sm:px-5 pt-6 sm:pt-7 space-y-6">
+        <main className="qt-mobile-main max-w-2xl mx-auto px-4 sm:px-5 pt-6 sm:pt-7 space-y-6">
           {/* 상단 타이틀 & 정체성 카드 */}
           {qt && (
             <section
-              className={`rounded-2xl p-6 sm:p-8 relative overflow-hidden transition-colors duration-200 ${
+              className={`qt-mobile-hero rounded-2xl p-6 sm:p-8 relative overflow-hidden transition-colors duration-200 ${
                 isNight
                   ? 'bg-[#28303A] border border-[#3A4452] shadow-sm'
                   : 'bg-white border border-[#E2E5E9] shadow-xs'

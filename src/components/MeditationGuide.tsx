@@ -21,7 +21,7 @@ export default function MeditationGuide({
 
   return (
     <section
-      className={`rounded-3xl p-7 border space-y-3.5 ${
+      className={`qt-mobile-card rounded-3xl p-7 border space-y-3.5 ${
         isNight
           ? 'bg-[#161D24] border-slate-800/90 shadow-[0_10px_28px_-8px_rgba(0,0,0,0.45)]'
           : 'bg-white border-slate-200/70 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.03)]'
@@ -54,7 +54,7 @@ export default function MeditationGuide({
           type="button"
           onClick={() => setOpenQ1(!openQ1)}
           aria-expanded={openQ1}
-          className={`w-full p-5 flex items-center justify-between text-left cursor-pointer transition ${
+          className={`qt-mobile-question w-full p-5 flex items-center justify-between text-left cursor-pointer transition ${
             isNight ? 'hover:bg-[#172029]' : 'hover:bg-[#EFECE6]/70'
           }`}
         >
@@ -98,7 +98,7 @@ export default function MeditationGuide({
           type="button"
           onClick={() => setOpenQ2(!openQ2)}
           aria-expanded={openQ2}
-          className={`w-full p-5 flex items-center justify-between text-left cursor-pointer transition ${
+          className={`qt-mobile-question w-full p-5 flex items-center justify-between text-left cursor-pointer transition ${
             isNight ? 'hover:bg-[#172029]' : 'hover:bg-[#E7EFF5]/70'
           }`}
         >
