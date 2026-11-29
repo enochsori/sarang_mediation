@@ -1,6 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useLocalStorageValue } from '@/hooks/useLocalStorageValue';
+import { BIBLE_VERSIONS, fetchScripture, type BibleVersion } from '@/lib/bible';
 import { DailyQT } from '@/types/qt';
 import { ThemeMode } from './ThemeQTClient';
 import OpeningPrayer from './OpeningPrayer';
@@ -55,6 +57,38 @@ function parseCommentarySections(commentary: string) {
   }
 
   return found;
+}
+
+function ScriptureContent({ qt, isNight, sizeClass }: { qt: DailyQT; isNight: boolean; sizeClass: string }) {
+  const [stored, setVersion] = useLocalStorageValue('qt-bible-version', 'KRV');
+  const version = BIBLE_VERSIONS.find(v => v.id === stored)?.id ?? 'KRV';
+  const key = JSON.stringify([qt.book, qt.chapter_range, version]);
+  const [result, setResult] = useState<{key: string; text?: string; bookName?: string; error?: string} | null>(null);
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    if (version === 'KRV') return;
+    const controller = new AbortController();
+    fetchScripture(qt.book, qt.chapter_range, version, controller.signal).then(data => {
+      if (!controller.signal.aborted) setResult({key, ...data});
+    }).catch((error: unknown) => {
+      if (!controller.signal.aborted) setResult({key, error: error instanceof Error ? error.message : '본문 조회 실패'});
+    });
+    return () => controller.abort();
+  }, [key, qt.book, qt.chapter_range, version, retry]);
+  const current = result?.key === key ? result : null;
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-sm font-semibold">{version === 'KRV' ? qt.book : current?.bookName ?? qt.book} {qt.chapter_range}</span>
+        <select aria-label="성경 번역본" value={version} onChange={e => { setResult(null); setVersion(e.target.value as BibleVersion); }} className={`rounded-lg border px-3 py-2 text-sm font-semibold ${isNight ? 'bg-[#23303E] border-slate-700 text-slate-100' : 'bg-white border-slate-200 text-slate-800'}`}>
+          {BIBLE_VERSIONS.map(v => <option key={v.id} value={v.id}>{v.label}</option>)}
+        </select>
+      </div>
+      <div aria-live="polite" className={`${sizeClass} whitespace-pre-line font-serif tracking-[-0.01em] ${isNight ? 'text-slate-200' : 'text-slate-800'}`}>
+        {version === 'KRV' ? qt.scripture_text : current?.error ? <div className="text-sm" role="alert">{current.error}<button type="button" className="ml-2 underline" onClick={() => {setResult(null); setRetry(n => n + 1);}}>다시 시도</button></div> : current?.text ?? <p className="text-sm">본문을 불러오는 중...</p>}
+      </div>
+    </div>
+  );
 }
 
 function FontSizeControl({ isNight, fontScale, setFontScale }: { isNight: boolean; fontScale: FontScale; setFontScale: (value: FontScale) => void }) {
@@ -270,32 +304,11 @@ export default function QTReader({
                   isNight ? 'border-slate-800' : 'border-slate-100'
                 }`}
               >
-                <div className="flex items-center gap-2">
-                  <span
-                    className={`text-sm qt-desktop-heading font-bold ${
-                      isNight ? 'text-slate-100' : 'text-slate-900'
-                    }`}
-                  >
-                    {qt.book} {qt.chapter_range}
-                  </span>
-                  <span
-                    className={`text-[11px] font-medium ${
-                      isNight ? 'text-slate-500' : 'text-slate-400'
-                    }`}
-                  >
-                    · 개역한글
-                  </span>
-                </div>
+                <span className="text-sm font-bold">오늘의 말씀</span>
                 <FontSizeControl isNight={isNight} fontScale={fontScale} setFontScale={setFontScale} />
               </div>
 
-              <div
-                className={`${scriptureSizeClass} whitespace-pre-line font-serif tracking-[-0.01em] ${
-                  isNight ? 'text-slate-200' : 'text-slate-800'
-                }`}
-              >
-                {qt.scripture_text}
-              </div>
+              <ScriptureContent qt={qt} isNight={isNight} sizeClass={scriptureSizeClass} />
 
               <div
                 className={`pt-5 border-t flex justify-end ${
