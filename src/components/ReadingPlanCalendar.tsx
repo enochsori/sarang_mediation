@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { ThemeMode } from './ThemeQTClient';
 import { getMaxSelectableDate } from './DatePickerModal';
-import { ChevronLeft, ChevronRight, CalendarDays } from 'lucide-react';
+import { ChevronLeft, ChevronRight, CalendarDays, BookOpen } from 'lucide-react';
 
 export interface PlanItem {
   publish_date: string;
@@ -43,6 +43,7 @@ export default function ReadingPlanCalendar({
     return map;
   });
   const [loading, setLoading] = useState(true);
+  const [selectedDate, setSelectedDate] = useState(targetDate);
 
   useEffect(() => {
     const mm = String(viewMonth).padStart(2, '0');
@@ -77,6 +78,10 @@ export default function ReadingPlanCalendar({
     };
   }, [viewYear, viewMonth]);
 
+  const [maxYear, maxMonth] = maxDateStr.split('-').map(Number);
+  const canGoNextMonth =
+    viewYear < maxYear || (viewYear === maxYear && viewMonth < maxMonth);
+
   const handlePrevMonth = () => {
     setLoading(true);
     if (viewMonth === 1) {
@@ -98,10 +103,6 @@ export default function ReadingPlanCalendar({
     }
   };
 
-  const [maxYear, maxMonth] = maxDateStr.split('-').map(Number);
-  const canGoNextMonth =
-    viewYear < maxYear || (viewYear === maxYear && viewMonth < maxMonth);
-
   const firstDayOfWeek = new Date(viewYear, viewMonth - 1, 1).getDay();
   const daysInMonth = new Date(viewYear, viewMonth, 0).getDate();
   const totalCells = Math.ceil((firstDayOfWeek + daysInMonth) / 7) * 7;
@@ -112,6 +113,12 @@ export default function ReadingPlanCalendar({
     router.push(`/?date=${fullDate}`);
   };
 
+  const monthPrefix = `${viewYear}-${String(viewMonth).padStart(2, '0')}-`;
+  const activeDate = selectedDate.startsWith(monthPrefix)
+    ? selectedDate : `${monthPrefix}01`;
+  const activePlan = plans[activeDate];
+  const accent = isNight ? 'text-[#9CC0DC]' : 'text-[#2B4C65]';
+
   return (
     <section
       className={`qt-mobile-calendar rounded-3xl p-5 sm:p-7 border space-y-5 ${
@@ -120,7 +127,7 @@ export default function ReadingPlanCalendar({
           : 'bg-white border-slate-200/80 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.03)]'
       }`}
     >
-      <div className="qt-mobile-calendar-header flex items-center justify-between">
+      <div className="qt-mobile-calendar-header flex items-center justify-between max-md:flex-col max-md:items-stretch">
         <div className="flex items-center gap-2">
           <CalendarDays
             className={`w-4 h-4 ${isNight ? 'text-[#9CC0DC]' : 'text-[#2B4C65]'}`}
@@ -144,7 +151,7 @@ export default function ReadingPlanCalendar({
         </div>
 
         <div
-          className={`flex items-center gap-1.5 rounded-full px-2 py-1 border ${
+          className={`flex items-center justify-between gap-1.5 rounded-full px-2 py-1 border ${
             isNight
               ? 'bg-[#11171D] border-slate-800'
               : 'bg-[#F8F9FB] border-slate-200/70'
@@ -187,8 +194,51 @@ export default function ReadingPlanCalendar({
         </div>
       </div>
 
+      <div className="md:hidden space-y-4">
+        <div className={`rounded-2xl border p-2 ${isNight ? 'border-slate-800 bg-[#11171D]' : 'border-slate-200 bg-[#F8F9FB]'}`}>
+          <div className="grid grid-cols-7 text-center text-xs font-semibold mb-2">
+            {['일','월','화','수','목','금','토'].map((day, i) => (
+              <span key={day} className={`py-2 ${i === 0 ? 'text-rose-500' : i === 6 ? 'text-sky-500' : isNight ? 'text-slate-400' : 'text-slate-600'}`}>{day}</span>
+            ))}
+          </div>
+          <div className="grid grid-cols-7 gap-y-1">
+            {Array.from({ length: totalCells }, (_, idx) => {
+              const day = idx - firstDayOfWeek + 1;
+              if (day < 1 || day > daysInMonth) return <div key={`empty-${idx}`} />;
+              const date = `${monthPrefix}${String(day).padStart(2, '0')}`;
+              const selected = date === activeDate;
+              const today = date === todayStr;
+              const disabled = date > maxDateStr;
+              return (
+                <button key={date} type="button" disabled={disabled}
+                  aria-label={`${viewMonth}월 ${day}일${plans[date] ? ' 말씀 일정 있음' : ''}`}
+                  aria-pressed={selected} aria-current={today ? 'date' : undefined}
+                  onClick={() => setSelectedDate(date)}
+                  className={`relative flex min-h-11 min-w-0 flex-col items-center justify-center gap-1 rounded-xl text-sm font-semibold disabled:opacity-30 ${selected ? isNight ? 'bg-[#9CC0DC] text-[#11171D]' : 'bg-[#2B4C65] text-white' : idx % 7 === 0 ? 'text-rose-500' : idx % 7 === 6 ? 'text-sky-500' : isNight ? 'text-slate-200' : 'text-slate-800'} ${today ? 'ring-1 ring-inset ring-sky-500' : ''}`}>
+                  {day}
+                  <span aria-hidden="true" className={`h-1 w-1 rounded-full ${plans[date] ? selected ? 'bg-current' : isNight ? 'bg-[#D4AF37]' : 'bg-[#9B784E]' : 'bg-transparent'}`} />
+                </button>
+              );
+            })}
+          </div>
+          <div className={`mt-2 flex items-center gap-2 border-t pt-3 text-xs ${isNight ? 'border-slate-800 text-slate-400' : 'border-slate-200 text-slate-600'}`}>
+            <span className="h-1.5 w-1.5 rounded-full bg-[#B99B73]" /> 말씀 읽기 일정
+          </div>
+        </div>
+        <div className={`rounded-2xl border p-4 space-y-3 ${isNight ? 'border-slate-800 bg-[#11171D]' : 'border-slate-200 bg-[#F8F9FB]'}`}>
+          <p className={`text-sm ${isNight ? 'text-slate-400' : 'text-slate-600'}`}>{viewMonth}월 {Number(activeDate.slice(-2))}일 · {['일','월','화','수','목','금','토'][new Date(viewYear, viewMonth - 1, Number(activeDate.slice(-2))).getDay()]}요일</p>
+          {activePlan ? <>
+            <div className="flex items-center gap-3">
+              <BookOpen className={`h-6 w-6 shrink-0 ${accent}`} />
+              <p className={`text-lg font-bold ${isNight ? 'text-slate-100' : 'text-slate-900'}`}>{activePlan.book} {activePlan.chapter_range}</p>
+            </div>
+            <button type="button" disabled={activeDate > maxDateStr} onClick={() => handleCellClick(activeDate, activeDate > maxDateStr)} className={`w-full min-h-11 rounded-xl px-3 py-2 text-sm font-bold disabled:opacity-40 ${isNight ? 'bg-[#9CC0DC] text-[#11171D]' : 'bg-[#2B4C65] text-white'}`}>말씀 묵상하기 →</button>
+          </> : <p className={`text-sm ${accent}`}>{loading ? '불러오는 중...' : '등록된 말씀 일정이 없습니다.'}</p>}
+        </div>
+      </div>
+
       <div
-        className={`border rounded-2xl overflow-hidden ${
+        className={`hidden md:block border rounded-2xl overflow-hidden ${
           isNight ? 'border-slate-800' : 'border-slate-200'
         }`}
       >
@@ -209,7 +259,7 @@ export default function ReadingPlanCalendar({
         </div>
 
         <div
-          className={`qt-mobile-calendar-grid grid grid-cols-7 gap-px ${
+          className={`grid grid-cols-7 gap-px ${
             isNight ? 'bg-slate-800' : 'bg-slate-200'
           }`}
         >
@@ -338,7 +388,7 @@ export default function ReadingPlanCalendar({
       </div>
 
       <div
-        className={`flex items-center justify-between text-xs pt-1 ${
+        className={`hidden md:flex items-center justify-between text-xs pt-1 ${
           isNight ? 'text-slate-400' : 'text-slate-500'
         }`}
       >

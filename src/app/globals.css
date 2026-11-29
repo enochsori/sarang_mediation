@@ -173,36 +173,57 @@ body {
   .qt-mobile-shell .qt-mobile-nav-day { background: #f4f3ef; }
 }
 
-/* Phase 2 v4: compact mobile header; desktop and print unchanged. */
-@media screen and (width < 48rem) {
+/* Mobile v5: explicit header grid, compatible with v3 and v4 JSX. */
+@media screen and (max-width: 767px) {
   .qt-mobile-shell .qt-mobile-header {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 44px;
-    grid-template-rows: auto auto;
-    align-items: center;
-    gap: 2px 8px;
-    padding: 6px 12px 2px;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) 44px !important;
+    grid-template-rows: auto 44px !important;
+    align-items: center !important;
+    gap: 0 8px !important;
+    padding: 6px 12px 2px !important;
   }
-  .qt-header-brand { grid-area: 1 / 1; }
-  .qt-header-brand > span { font-size: 10px; letter-spacing: .12em; line-height: 1.3; }
-  .qt-header-brand > h1 { font-size: 15px; line-height: 1.4; }
-  .qt-mobile-header-actions { display: contents; }
-  .qt-mobile-header-actions > .qt-header-theme {
-    grid-area: 1 / 2;
-    width: 44px; height: 44px; min-height: 44px;
-    padding: 0; justify-content: center;
-    background: transparent; border-color: transparent;
+  .qt-mobile-shell .qt-mobile-header > div:first-child {
+    grid-area: 1 / 1 !important;
+    min-width: 0;
   }
-  .qt-header-theme > svg { width: 20px; height: 20px; }
-  .qt-header-theme > span { display: none; }
-  .qt-mobile-header .qt-mobile-date {
-    grid-area: 2 / 1 / 3 / 3;
-    display: grid;
-    grid-template-columns: 44px minmax(0, 1fr) 44px;
-    align-items: center;
-    gap: 0; padding: 0;
-    background: transparent; border: 0; border-radius: 0;
+  .qt-mobile-header > div:first-child > span {
+    font-size: 10px !important;
+    letter-spacing: .12em !important;
+    line-height: 1.3 !important;
   }
-  .qt-mobile-date > span:nth-child(2) { justify-content: center; font-size: 13px; padding: 0; }
-  .qt-mobile-date > a, .qt-mobile-date > span:last-child { width: 44px; height: 44px; padding: 0; }
+  .qt-mobile-header > div:first-child > h1 {
+    font-size: 15px !important;
+    line-height: 1.4 !important;
+  }
+  .qt-mobile-shell .qt-mobile-header-actions { display: contents !important; }
+  .qt-mobile-shell .qt-mobile-header-actions > button {
+    grid-area: 1 / 2 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 44px !important;
+    height: 44px !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+  }
+  .qt-mobile-header-actions > button > svg { width: 20px; height: 20px; }
+  .qt-mobile-header-actions > button > span { display: none !important; }
+  .qt-mobile-shell .qt-mobile-header-actions > .qt-mobile-date {
+    grid-area: 2 / 1 / 3 / 3 !important;
+    display: grid !important;
+    grid-template-columns: 44px minmax(0, 1fr) 44px !important;
+    align-items: center !important;
+    width: 100% !important;
+    gap: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+  }
+  .qt-mobile-date > span:nth-child(2) { justify-content: center; font-size: 13px !important; padding: 0 !important; }
+  .qt-mobile-date > a, .qt-mobile-date > span:last-child {
+    display: flex; align-items: center; justify-content: center;
+    width: 44px; height: 44px; padding: 0 !important;
+  }
 }
