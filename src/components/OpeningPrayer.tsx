@@ -51,7 +51,7 @@ export default function OpeningPrayer({ onNextTab, theme = 'day' }: Props) {
     : 'bg-white border border-slate-200/70 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.03)]';
 
   return (
-    <div className="space-y-5">
+    <div className="qt-mobile-prayer space-y-5 max-md:space-y-3">
       <section className={`qt-mobile-card rounded-3xl p-6 sm:p-8 space-y-3 ${cardClass}`}>
         <span
           className={`inline-block text-[11px] font-bold tracking-wider px-3 py-1 rounded-full ${

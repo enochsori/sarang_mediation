@@ -163,11 +163,11 @@ export default function QTReader({
   const commentarySections = qt ? parseCommentarySections(qt.commentary || '') : [];
 
   return (
-    <div className="space-y-6">
+    <div className="qt-mobile-reader space-y-6 max-md:space-y-3">
       {/* 100% 고정 너비 5단 세그먼트 탭 바 */}
       <nav
         aria-label="묵상 순서 메뉴"
-        className={`qt-mobile-nav grid grid-cols-5 gap-1 p-1.5 rounded-2xl border transition-colors ${
+        className={`qt-mobile-nav max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-30 max-md:rounded-none max-md:m-0 grid grid-cols-5 gap-1 p-1.5 rounded-2xl border transition-colors ${
           isNight
             ? 'bg-[#161D24] border-slate-800/90'
             : 'bg-[#ECEAE4]/80 border-slate-200/60 qt-mobile-nav-day'
@@ -181,7 +181,7 @@ export default function QTReader({
               type="button"
               onClick={() => changeTab(id)}
               aria-pressed={active}
-              className={`flex items-center justify-center gap-1 py-2.5 rounded-xl text-xs md:text-sm tracking-tight transition-all cursor-pointer ${
+              className={`flex max-md:flex-col items-center justify-center gap-1 py-2.5 rounded-xl text-xs md:text-sm tracking-tight transition-all cursor-pointer ${
                 active
                   ? isNight
                     ? 'bg-[#23303E] text-[#9CC0DC] shadow-[0_1px_3px_rgba(0,0,0,0.4)] font-bold'
@@ -192,7 +192,7 @@ export default function QTReader({
               }`}
             >
               <Icon
-                className={`qt-mobile-nav-icon w-3.5 h-3.5 hidden sm:inline ${
+                className={`qt-mobile-nav-icon w-3.5 h-3.5 max-md:w-5 max-md:h-5 inline ${
                   isNight ? 'text-[#C5A67C]' : 'text-[#9A7B56]'
                 }`}
               />

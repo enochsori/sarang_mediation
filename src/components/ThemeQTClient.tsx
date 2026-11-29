@@ -208,8 +208,8 @@ export default function ThemeQTClient({
               : 'bg-white/90 border-[#E2E5E9]'
           }`}
         >
-          <div className="qt-mobile-header max-w-2xl mx-auto px-4 sm:px-5 py-3.5 sm:py-4 flex items-center justify-between gap-2">
-            <div className="min-w-0">
+          <div className="qt-mobile-header max-md:flex-col max-md:items-stretch max-md:gap-2 max-w-2xl mx-auto px-4 sm:px-5 py-3.5 sm:py-4 flex items-center justify-between gap-2">
+            <div className="qt-header-brand min-w-0">
               <span
                 className={`text-[10px] font-bold tracking-[0.2em] uppercase block mb-0.5 ${
                   isNight ? 'text-[#D4AF37]' : 'text-[#2563EB]'
@@ -226,10 +226,10 @@ export default function ThemeQTClient({
               </h1>
             </div>
 
-            <div className="qt-mobile-header-actions flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <div className="qt-mobile-header-actions max-md:w-full flex items-center gap-1.5 sm:gap-2 shrink-0">
               {/* 날짜 이전/다음 내비게이션 */}
               <div
-                className={`qt-mobile-date flex items-center gap-0.5 rounded-lg px-1 py-1 border ${
+                className={`qt-mobile-date max-md:flex-1 max-md:justify-between flex items-center gap-0.5 rounded-lg px-1 py-1 border ${
                   isNight
                     ? 'bg-[#28303A] border-[#3A4452]'
                     : 'bg-[#F8FAFC] border-[#CBD5E1]'
@@ -287,7 +287,7 @@ export default function ThemeQTClient({
                 onClick={toggleTheme}
                 aria-label={isNight ? 'Day 모드로 전환' : 'Night 모드로 전환'}
                 title={isNight ? 'Day 모드로 전환' : 'Night 모드로 전환'}
-                className={`flex items-center gap-1 px-2.5 py-2 rounded-lg border text-xs font-semibold transition cursor-pointer ${
+                className={`qt-header-theme flex items-center gap-1 px-2.5 py-2 rounded-lg border text-xs font-semibold transition cursor-pointer ${
                   isNight
                     ? 'bg-[#28303A] hover:bg-[#323C48] border-[#3A4452] text-[#D4AF37]'
                     : 'bg-white hover:bg-[#F8FAFC] border-[#CBD5E1] text-[#2563EB]'
@@ -382,11 +382,11 @@ export default function ThemeQTClient({
           </div>
         </header>
 
-        <main className="qt-mobile-main max-w-2xl mx-auto px-4 sm:px-5 pt-6 sm:pt-7 space-y-6">
+        <main className="qt-mobile-main max-md:space-y-3 max-w-2xl mx-auto px-4 sm:px-5 pt-6 sm:pt-7 space-y-6">
           {/* 상단 타이틀 & 정체성 카드 */}
           {qt && (
             <section
-              className={`qt-mobile-hero rounded-2xl p-6 sm:p-8 relative overflow-hidden transition-colors duration-200 ${
+              className={`qt-mobile-hero max-md:p-4 rounded-2xl p-6 sm:p-8 relative overflow-hidden transition-colors duration-200 ${
                 isNight
                   ? 'bg-[#28303A] border border-[#3A4452] shadow-sm'
                   : 'bg-white border border-[#E2E5E9] shadow-xs'
@@ -400,7 +400,7 @@ export default function ThemeQTClient({
               />
 
               {/* 성경 범위 배지 + 절기 뱃지 */}
-              <div className="flex flex-wrap items-center gap-2 mb-3.5">
+              <div className="flex flex-wrap items-center gap-2 mb-3.5 max-md:mb-2">
                 <div
                   className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-md tracking-wide ${
                     isNight
@@ -431,7 +431,7 @@ export default function ThemeQTClient({
               </div>
 
               <h2
-                className={`text-xl sm:text-[25px] font-bold leading-snug tracking-tight mb-4 qt-desktop-title ${
+                className={`text-xl sm:text-[25px] font-bold leading-snug tracking-tight mb-4 max-md:mb-2 qt-desktop-title ${
                   isNight ? 'text-white' : 'text-[#0F172A]'
                 }`}
               >
