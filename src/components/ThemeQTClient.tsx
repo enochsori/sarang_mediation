@@ -209,16 +209,16 @@ export default function ThemeQTClient({
           }`}
         >
           <div className="qt-mobile-header max-md:flex-col max-md:items-stretch max-md:gap-2 max-w-2xl mx-auto px-4 sm:px-5 py-3.5 sm:py-4 flex items-center justify-between gap-2">
-            <div className="qt-header-brand min-w-0">
+            <div className="qt-header-brand qt-brand min-w-0">
               <span
-                className={`text-[10px] font-bold tracking-[0.2em] uppercase block mb-0.5 ${
+                className={`qt-brand-en font-bold uppercase block ${
                   isNight ? 'text-[#D4AF37]' : 'text-[#2563EB]'
                 }`}
               >
                 Sarang Church Daily
               </span>
               <h1
-                className={`text-sm sm:text-base font-bold tracking-tight truncate ${
+                className={`qt-brand-ko font-bold ${
                   isNight ? 'text-white' : 'text-[#0F172A]'
                 }`}
               >
