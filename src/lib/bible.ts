@@ -7,7 +7,11 @@ export const BIBLE_VERSIONS = [
   { id: 'NASB2020', lang: 'en', label: 'NASB 2020' },
   { id: 'NET', lang: 'en', label: 'NET' },
 ] as const;
+
 export type BibleVersion = (typeof BIBLE_VERSIONS)[number]['id'];
+
+const scriptureCache = new Map<string, { bookName: string; text: string }>();
+
 const books: Record<string, string> = {
   "갈라디아서": "GAL",
   "고린도전서": "1CO",
@@ -60,8 +64,11 @@ const books: Record<string, string> = {
   "요나": "JON",
   "요엘": "JOL",
   "요한1서": "1JN",
+  "요한일서": "1JN",
   "요한2서": "2JN",
+  "요한이서": "2JN",
   "요한3서": "3JN",
+  "요한삼서": "3JN",
   "요한계시록": "REV",
   "요한복음": "JHN",
   "욥기": "JOB",
@@ -94,6 +101,7 @@ const books: Record<string, string> = {
   "Esther": "EST",
   "Job": "JOB",
   "Psalm": "PSA",
+  "Psalms": "PSA",
   "Proverbs": "PRO",
   "Ecclesiastes": "ECC",
   "Song of Solomon": "SNG",
@@ -141,28 +149,116 @@ const books: Record<string, string> = {
   "3 John": "3JN",
   "Jude": "JUD",
   "Revelation": "REV",
-  "Psalms": "PSA"
+  "Ésaïe": "ISA",
+  "Matthieu": "MAT",
+  "Luc": "LUK",
+  "Philippiens": "PHP",
+  "Jean": "JHN",
+  "1 Jean": "1JN",
+  "Psaumes": "PSA",
+  "Ecclésiaste": "ECC"
 };
 
-export async function fetchScripture(book: string, range: string, version: BibleVersion, signal: AbortSignal) {
-  const meta = BIBLE_VERSIONS.find(v => v.id === version)!;
-  const code = books[book.trim()] ?? (Object.values(books).includes(book.trim().toUpperCase()) ? book.trim().toUpperCase() : undefined);
-  const match = range.trim().replace(/[–—−~]/g, '-').replace(/\s/g, '').match(/^(\d+):(\d+)(?:-(?:(\d+):)?(\d+))?$/);
-  if (!code || !match) throw new Error('지원하지 않는 성경 본문 범위입니다.');
-  const startChapter = Number(match[1]);
-  const startVerse = Number(match[2]);
-  const endChapter = Number(match[3] ?? match[1]);
-  const endVerse = Number(match[4] ?? match[2]);
-  if (startChapter < 1 || startVerse < 1 || endVerse < 1 || endChapter < startChapter || (endChapter === startChapter && endVerse < startVerse)) throw new Error('잘못된 본문 범위입니다.');
-  const rows: {book_name: string; chapter: number; verse: number; content: string}[] = [];
-  for (let chapter = startChapter; chapter <= endChapter; chapter++) {
-    let query = supabase.from('bible_verses').select('book_name,chapter,verse,content').eq('lang', meta.lang).eq('version', version).eq('book_code', code).eq('chapter', chapter);
-    if (chapter === startChapter) query = query.gte('verse', startVerse);
-    if (chapter === endChapter) query = query.lte('verse', endVerse);
-    const {data, error} = await query.order('verse').abortSignal(signal);
-    if (error) throw new Error(error.message);
-    if (!data?.length) throw new Error('선택한 번역본에 본문이 없습니다.');
-    rows.push(...data);
+export function resolveBookCode(book: string): string | undefined {
+  const trimmed = book.trim();
+  return (
+    books[trimmed] ??
+    (Object.values(books).includes(trimmed.toUpperCase())
+      ? trimmed.toUpperCase()
+      : undefined)
+  );
+}
+
+/**
+ * 단일 장 범위 ("9:1-7"), 장 넘김 범위 ("1:57-2:7"),
+ * 또는 쉼표로 구분된 불연속 절 ("107:1-9, 43") 모두 지원합니다.
+ */
+export async function fetchScripture(
+  book: string,
+  range: string,
+  version: BibleVersion,
+  signal: AbortSignal
+) {
+  const meta = BIBLE_VERSIONS.find((v) => v.id === version)!;
+  const code = resolveBookCode(book);
+  if (!code) throw new Error('지원하지 않는 성경 본문 범위입니다.');
+
+  const cacheKey = `${version}:${code}:${range.trim()}`;
+  const cached = scriptureCache.get(cacheKey);
+  if (cached) return cached;
+
+  const normalized = range.trim().replace(/[–—−~]/g, '-').replace(/\s+/g, '');
+  const segments = normalized.split(',').filter(Boolean);
+  if (segments.length === 0) throw new Error('지원하지 않는 성경 본문 범위입니다.');
+
+  const rows: { book_name: string; chapter: number; verse: number; content: string }[] = [];
+  let lastChapter = 0;
+  let isMultiChapter = false;
+
+  for (const seg of segments) {
+    let startChapter: number;
+    let startVerse: number;
+    let endChapter: number;
+    let endVerse: number;
+
+    const fullMatch = seg.match(/^(\d+):(\d+)(?:-(?:(\d+):)?(\d+))?$/);
+    const verseOnlyMatch = !fullMatch && lastChapter > 0 ? seg.match(/^(\d+)(?:-(\d+))?$/) : null;
+
+    if (fullMatch) {
+      startChapter = Number(fullMatch[1]);
+      startVerse = Number(fullMatch[2]);
+      endChapter = Number(fullMatch[3] ?? fullMatch[1]);
+      endVerse = Number(fullMatch[4] ?? fullMatch[2]);
+    } else if (verseOnlyMatch) {
+      startChapter = lastChapter;
+      startVerse = Number(verseOnlyMatch[1]);
+      endChapter = lastChapter;
+      endVerse = Number(verseOnlyMatch[2] ?? verseOnlyMatch[1]);
+    } else {
+      throw new Error('지원하지 않는 성경 본문 범위입니다.');
+    }
+
+    if (
+      startChapter < 1 ||
+      startVerse < 1 ||
+      endVerse < 1 ||
+      endChapter < startChapter ||
+      (endChapter === startChapter && endVerse < startVerse)
+    ) {
+      throw new Error('잘못된 본문 범위입니다.');
+    }
+
+    if (startChapter !== endChapter || (lastChapter !== 0 && lastChapter !== startChapter)) {
+      isMultiChapter = true;
+    }
+    lastChapter = endChapter;
+
+    for (let chapter = startChapter; chapter <= endChapter; chapter++) {
+      let query = supabase
+        .from('bible_verses')
+        .select('book_name,chapter,verse,content')
+        .eq('lang', meta.lang)
+        .eq('version', version)
+        .eq('book_code', code)
+        .eq('chapter', chapter);
+
+      if (chapter === startChapter) query = query.gte('verse', startVerse);
+      if (chapter === endChapter) query = query.lte('verse', endVerse);
+
+      const { data, error } = await query.order('verse').abortSignal(signal);
+      if (error) throw new Error(error.message);
+      if (!data?.length) throw new Error('선택한 번역본에 본문이 없습니다.');
+      rows.push(...data);
+    }
   }
-  return { bookName: rows[0].book_name, text: rows.map(r => `${startChapter === endChapter ? r.verse : `${r.chapter}:${r.verse}`} ${r.content}`).join('\n') };
+
+  const result = {
+    bookName: rows[0].book_name,
+    text: rows
+      .map((r) => `${isMultiChapter ? `${r.chapter}:${r.verse}` : r.verse} ${r.content}`)
+      .join('\n'),
+  };
+
+  scriptureCache.set(cacheKey, result);
+  return result;
 }

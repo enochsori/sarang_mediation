@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 import { useLocalStorageValue } from '@/hooks/useLocalStorageValue';
+import { UI_TEXT } from '@/lib/i18n';
+import { Language } from '@/types/qt';
 import { ThemeMode } from './ThemeQTClient';
 import { PenLine, Check, Copy } from 'lucide-react';
 
@@ -9,19 +11,48 @@ interface Props {
   date: string;
   title: string;
   theme?: ThemeMode;
+  language?: Language;
 }
 
-export default function MeditationNote({ date, title, theme = 'day' }: Props) {
-  return <NoteEditor key={date} date={date} title={title} theme={theme} />;
+export default function MeditationNote({
+  date,
+  title,
+  theme = 'day',
+  language = 'ko',
+}: Props) {
+  return (
+    <NoteEditor
+      key={`${date}-${language}`}
+      date={date}
+      title={title}
+      theme={theme}
+      language={language}
+    />
+  );
 }
 
-function NoteEditor({ date, title, theme }: Props) {
+function NoteEditor({
+  date,
+  title,
+  theme,
+  language,
+}: {
+  date: string;
+  title: string;
+  theme: ThemeMode;
+  language: Language;
+}) {
   const [raw, write] = useLocalStorageValue(`qt-note-${date}`, '');
   let stored = { verseNote: '', actionNote: '' };
   try {
     const parsed = JSON.parse(raw || '{}');
-    stored = { verseNote: typeof parsed?.verseNote === 'string' ? parsed.verseNote : '', actionNote: typeof parsed?.actionNote === 'string' ? parsed.actionNote : '' };
-  } catch { /* Invalid stored data: show empty fields. */ }
+    stored = {
+      verseNote: typeof parsed?.verseNote === 'string' ? parsed.verseNote : '',
+      actionNote: typeof parsed?.actionNote === 'string' ? parsed.actionNote : '',
+    };
+  } catch {
+    /* Invalid stored data: show empty fields. */
+  }
   const [verseDraft, setVerseNote] = useState<string | null>(null);
   const [actionDraft, setActionNote] = useState<string | null>(null);
   const verseNote = verseDraft ?? stored.verseNote;
@@ -29,6 +60,7 @@ function NoteEditor({ date, title, theme }: Props) {
   const [saved, setSaved] = useState(false);
   const [copied, setCopied] = useState(false);
   const isNight = theme === 'night';
+  const n = UI_TEXT[language].note;
 
   const handleSave = () => {
     write(JSON.stringify({ verseNote, actionNote }));
@@ -37,7 +69,16 @@ function NoteEditor({ date, title, theme }: Props) {
   };
 
   const handleCopy = () => {
-    const shareText = `[사랑교회 매일묵상 나눔 - ${date}]\n📖 ${title}\n\n📌 마음에 남는 구절 & 깨달음:\n${verseNote || '(기록 없음)'}\n\n🌱 오늘 나의 순종 결단:\n${actionNote || '(기록 없음)'}`;
+    const shareText = [
+      n.shareHeader(date),
+      `📖 ${title}`,
+      '',
+      `📌 ${n.shareVerseLabel}`,
+      verseNote || n.emptyNote,
+      '',
+      `🌱 ${n.shareActionLabel}`,
+      actionNote || n.emptyNote,
+    ].join('\n');
     navigator.clipboard.writeText(shareText);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
@@ -60,13 +101,13 @@ function NoteEditor({ date, title, theme }: Props) {
             isNight ? 'text-slate-100' : 'text-slate-900'
           }`}
         >
-          나의 묵상 기록 & 결단
+          {n.heading}
         </h2>
       </div>
       <p
         className={`text-xs mb-5 ${isNight ? 'text-slate-400' : 'text-slate-500'}`}
       >
-        작성하신 내용은 현재 기기에 안전하게 저장되며, 복사해 소그룹에 나눌 수 있습니다.
+        {n.description}
       </p>
 
       <div className="space-y-4">
@@ -76,13 +117,13 @@ function NoteEditor({ date, title, theme }: Props) {
               isNight ? 'text-slate-300' : 'text-slate-700'
             }`}
           >
-            마음에 남는 한 구절 & 깨달음
+            {n.verseLabel}
           </label>
           <textarea
             rows={3}
             value={verseNote}
             onChange={(e) => setVerseNote(e.target.value)}
-            placeholder="오늘 본문 중 가장 마음에 와닿은 구절과 주신 마음을 적어보세요."
+            placeholder={n.versePlaceholder}
             className={`w-full rounded-2xl border p-3.5 text-sm focus:outline-none focus:ring-2 transition ${
               isNight
                 ? 'border-slate-700/80 bg-[#11171D] text-slate-100 placeholder:text-slate-500 focus:bg-[#141C24] focus:ring-[#7CA5C4]/30 focus:border-[#7CA5C4]'
@@ -97,13 +138,13 @@ function NoteEditor({ date, title, theme }: Props) {
               isNight ? 'text-slate-300' : 'text-slate-700'
             }`}
           >
-            오늘 나의 구체적 순종 결단
+            {n.actionLabel}
           </label>
           <textarea
             rows={2}
             value={actionNote}
             onChange={(e) => setActionNote(e.target.value)}
-            placeholder="가정과 일터에서 오늘 바로 실천할 한 가지 순종을 적어보세요."
+            placeholder={n.actionPlaceholder}
             className={`w-full rounded-2xl border p-3.5 text-sm focus:outline-none focus:ring-2 transition ${
               isNight
                 ? 'border-slate-700/80 bg-[#11171D] text-slate-100 placeholder:text-slate-500 focus:bg-[#141C24] focus:ring-[#7CA5C4]/30 focus:border-[#7CA5C4]'
@@ -114,6 +155,7 @@ function NoteEditor({ date, title, theme }: Props) {
 
         <div className="flex gap-2.5 pt-2">
           <button
+            type="button"
             onClick={handleSave}
             className={`flex-1 flex items-center justify-center gap-1.5 font-bold py-3 px-4 rounded-2xl text-xs tracking-wide transition cursor-pointer ${
               isNight
@@ -122,10 +164,11 @@ function NoteEditor({ date, title, theme }: Props) {
             }`}
           >
             {saved ? <Check className="w-4 h-4" /> : null}
-            {saved ? '저장 완료' : '내 기기에 저장'}
+            {saved ? n.savedBtn : n.saveBtn}
           </button>
 
           <button
+            type="button"
             onClick={handleCopy}
             className={`flex items-center justify-center gap-1.5 font-medium py-3 px-4 rounded-2xl text-xs tracking-wide border transition cursor-pointer ${
               isNight
@@ -142,7 +185,7 @@ function NoteEditor({ date, title, theme }: Props) {
                 className={`w-4 h-4 ${isNight ? 'text-slate-400' : 'text-slate-600'}`}
               />
             )}
-            {copied ? '복사됨' : '나눔용 복사'}
+            {copied ? n.copiedBtn : n.copyBtn}
           </button>
         </div>
       </div>

@@ -3,7 +3,8 @@
 import { useState, useEffect } from 'react';
 import { useLocalStorageValue } from '@/hooks/useLocalStorageValue';
 import { BIBLE_VERSIONS, fetchScripture, type BibleVersion } from '@/lib/bible';
-import { DailyQT } from '@/types/qt';
+import { UI_TEXT, getLocalizedBookName } from '@/lib/i18n';
+import { DailyQT, Language } from '@/types/qt';
 import { ThemeMode } from './ThemeQTClient';
 import OpeningPrayer from './OpeningPrayer';
 import MeditationGuide from './MeditationGuide';
@@ -26,72 +27,150 @@ interface Props {
   todayStr: string;
   initialPlans: PlanItem[];
   theme?: ThemeMode;
+  language?: Language;
 }
 
 type TabType = 'prayer' | 'scripture' | 'meditation' | 'note' | 'plan';
 type FontScale = 'normal' | 'large' | 'xlarge';
 
 function parseCommentarySections(commentary: string) {
-  const headings = [
-    '1. 말씀의 자리와 문맥',
-    '2. 영혼을 빚는 은혜',
-    '3. 일상의 영성과 응답',
-  ];
+  const sectionPattern = /(?:^|\n)(?=[1-3]\.\s+[^\n]+)/g;
+  const parts = commentary
+    .split(sectionPattern)
+    .map((part) => part.trim())
+    .filter(Boolean);
 
-  const found: { heading: string; body: string }[] = [];
-  for (let i = 0; i < headings.length; i++) {
-    const current = headings[i];
-    const next = headings[i + 1];
-    const startIdx = commentary.indexOf(current);
-    if (startIdx === -1) continue;
+  if (parts.length !== 3) return [];
 
-    const contentStart = startIdx + current.length;
-    const endIdx = next ? commentary.indexOf(next, contentStart) : commentary.length;
-    const body = commentary
-      .slice(contentStart, endIdx === -1 ? commentary.length : endIdx)
-      .trim();
-
-    if (body) {
-      found.push({ heading: current, body });
-    }
+  const sections: { heading: string; body: string }[] = [];
+  for (const part of parts) {
+    const newlineIdx = part.indexOf('\n');
+    if (newlineIdx === -1) return [];
+    const heading = part.slice(0, newlineIdx).trim();
+    const body = part.slice(newlineIdx + 1).trim();
+    if (!heading || !body) return [];
+    sections.push({ heading, body });
   }
 
-  return found;
+  return sections;
 }
 
-function ScriptureContent({ qt, isNight, sizeClass }: { qt: DailyQT; isNight: boolean; sizeClass: string }) {
+function ScriptureContent({
+  qt,
+  isNight,
+  sizeClass,
+  language,
+}: {
+  qt: DailyQT;
+  isNight: boolean;
+  sizeClass: string;
+  language: Language;
+}) {
+  const t = UI_TEXT[language];
   const [stored, setVersion] = useLocalStorageValue('qt-bible-version', 'KRV');
-  const version = BIBLE_VERSIONS.find(v => v.id === stored)?.id ?? 'KRV';
+  const version = BIBLE_VERSIONS.find((v) => v.id === stored)?.id ?? 'KRV';
   const key = JSON.stringify([qt.book, qt.chapter_range, version]);
-  const [result, setResult] = useState<{key: string; text?: string; bookName?: string; error?: string} | null>(null);
+  const [result, setResult] = useState<{
+    key: string;
+    text?: string;
+    bookName?: string;
+    error?: string;
+  } | null>(null);
   const [retry, setRetry] = useState(0);
+
   useEffect(() => {
     if (version === 'KRV') return;
     const controller = new AbortController();
-    fetchScripture(qt.book, qt.chapter_range, version, controller.signal).then(data => {
-      if (!controller.signal.aborted) setResult({key, ...data});
-    }).catch((error: unknown) => {
-      if (!controller.signal.aborted) setResult({key, error: error instanceof Error ? error.message : '본문 조회 실패'});
-    });
+    fetchScripture(qt.book, qt.chapter_range, version, controller.signal)
+      .then((data) => {
+        if (!controller.signal.aborted) setResult({ key, ...data });
+      })
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) {
+          setResult({
+            key,
+            error: error instanceof Error ? error.message : t.loadErrorFallback,
+          });
+        }
+      });
     return () => controller.abort();
-  }, [key, qt.book, qt.chapter_range, version, retry]);
+  }, [key, qt.book, qt.chapter_range, version, retry, t.loadErrorFallback]);
+
   const current = result?.key === key ? result : null;
+  const displayBookName =
+    version === 'KRV'
+      ? getLocalizedBookName(qt.book, 'ko')
+      : current?.bookName ?? getLocalizedBookName(qt.book, language);
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-sm font-semibold">{version === 'KRV' ? qt.book : current?.bookName ?? qt.book} {qt.chapter_range}</span>
-        <select aria-label="성경 번역본" value={version} onChange={e => { setResult(null); setVersion(e.target.value as BibleVersion); }} className={`rounded-lg border px-3 py-2 text-sm font-semibold ${isNight ? 'bg-[#23303E] border-slate-700 text-slate-100' : 'bg-white border-slate-200 text-slate-800'}`}>
-          {BIBLE_VERSIONS.map(v => <option key={v.id} value={v.id}>{v.label}</option>)}
+        <span className="text-sm font-semibold">
+          {displayBookName} {qt.chapter_range}
+        </span>
+        <select
+          aria-label={t.bibleVersionAria}
+          value={version}
+          onChange={(e) => {
+            setResult(null);
+            setVersion(e.target.value as BibleVersion);
+          }}
+          className={`rounded-lg border px-3 py-2 text-sm font-semibold cursor-pointer ${
+            isNight
+              ? 'bg-[#23303E] border-slate-700 text-slate-100'
+              : 'bg-white border-slate-200 text-slate-800'
+          }`}
+        >
+          {BIBLE_VERSIONS.map((v) => (
+            <option key={v.id} value={v.id}>
+              {v.label}
+            </option>
+          ))}
         </select>
       </div>
-      <div aria-live="polite" className={`${sizeClass} whitespace-pre-line font-serif tracking-[-0.01em] ${isNight ? 'text-slate-200' : 'text-slate-800'}`}>
-        {version === 'KRV' ? qt.scripture_text : current?.error ? <div className="text-sm" role="alert">{current.error}<button type="button" className="ml-2 underline" onClick={() => {setResult(null); setRetry(n => n + 1);}}>다시 시도</button></div> : current?.text ?? <p className="text-sm">본문을 불러오는 중...</p>}
+      <div
+        aria-live="polite"
+        className={`${sizeClass} whitespace-pre-line font-serif tracking-[-0.01em] ${
+          isNight ? 'text-slate-200' : 'text-slate-800'
+        }`}
+      >
+        {version === 'KRV' ? (
+          qt.scripture_text
+        ) : current?.error ? (
+          <div className="text-sm" role="alert">
+            {current.error}
+            <button
+              type="button"
+              className="ml-2 underline cursor-pointer"
+              onClick={() => {
+                setResult(null);
+                setRetry((n) => n + 1);
+              }}
+            >
+              {t.retryBtn}
+            </button>
+          </div>
+        ) : (
+          current?.text ?? <p className="text-sm">{t.loadingScripture}</p>
+        )}
       </div>
     </div>
   );
 }
 
-function FontSizeControl({ isNight, fontScale, setFontScale }: { isNight: boolean; fontScale: FontScale; setFontScale: (value: FontScale) => void }) {
+function FontSizeControl({
+  isNight,
+  fontScale,
+  setFontScale,
+  language,
+}: {
+  isNight: boolean;
+  fontScale: FontScale;
+  setFontScale: (value: FontScale) => void;
+  language: Language;
+}) {
+  const t = UI_TEXT[language];
+  const baseLabel = language === 'ko' ? '가' : 'A';
   return (
     <div
       className={`qt-mobile-font-control inline-flex items-center rounded-lg p-0.5 border ${
@@ -113,9 +192,9 @@ function FontSizeControl({ isNight, fontScale, setFontScale }: { isNight: boolea
             ? 'text-slate-400 hover:text-slate-200'
             : 'text-slate-600 hover:text-slate-700'
         }`}
-        title="기본 글씨"
+        title={t.fontNormal}
       >
-        가
+        {baseLabel}
       </button>
       <button
         type="button"
@@ -130,9 +209,9 @@ function FontSizeControl({ isNight, fontScale, setFontScale }: { isNight: boolea
             ? 'text-slate-400 hover:text-slate-200'
             : 'text-slate-600 hover:text-slate-700'
         }`}
-        title="큰 글씨"
+        title={t.fontLarge}
       >
-        가+
+        {baseLabel}+
       </button>
       <button
         type="button"
@@ -147,9 +226,9 @@ function FontSizeControl({ isNight, fontScale, setFontScale }: { isNight: boolea
             ? 'text-slate-400 hover:text-slate-200'
             : 'text-slate-600 hover:text-slate-700'
         }`}
-        title="아주 큰 글씨"
+        title={t.fontXLarge}
       >
-        가++
+        {baseLabel}++
       </button>
     </div>
   );
@@ -161,11 +240,24 @@ export default function QTReader({
   todayStr,
   initialPlans,
   theme = 'day',
+  language = 'ko',
 }: Props) {
   const [activeTab, setActiveTab] = useState<TabType>('prayer');
   const [fontScale, setFontScale] = useState<FontScale>('normal');
 
   const isNight = theme === 'night';
+  const t = UI_TEXT[language];
+
+  const activeTranslation = qt?.translations?.[language];
+  const resolvedTitle = activeTranslation?.title || qt?.title || '';
+  const resolvedCommentary = activeTranslation?.commentary || qt?.commentary || '';
+  const resolvedQuestionGod = activeTranslation?.question_god || qt?.question_god || '';
+  const resolvedQuestionApply =
+    activeTranslation?.question_apply || qt?.question_apply || '';
+  const resolvedPrayer = activeTranslation?.prayer || qt?.prayer || '';
+  const resolvedTheologianQuote =
+    activeTranslation?.theologian_quote ?? qt?.theologian_quote ?? null;
+  const localizedBook = qt ? getLocalizedBookName(qt.book, language) : '';
 
   const scriptureSizeClass = {
     normal: 'text-[16.5px] leading-[1.95]',
@@ -180,27 +272,27 @@ export default function QTReader({
   }[fontScale];
 
   const tabs: { id: TabType; label: string; icon: typeof Heart }[] = [
-    { id: 'prayer', label: '기도', icon: Heart },
-    { id: 'scripture', label: '본문', icon: BookOpen },
-    { id: 'meditation', label: '묵상', icon: Sparkles },
-    { id: 'note', label: '기록', icon: PenLine },
-    { id: 'plan', label: '읽기표', icon: CalendarDays },
+    { id: 'prayer', label: t.tabs.prayer, icon: Heart },
+    { id: 'scripture', label: t.tabs.scripture, icon: BookOpen },
+    { id: 'meditation', label: t.tabs.meditation, icon: Sparkles },
+    { id: 'note', label: t.tabs.note, icon: PenLine },
+    { id: 'plan', label: t.tabs.plan, icon: CalendarDays },
   ];
 
   const changeTab = (tab: TabType) => {
     setActiveTab(tab);
-    if (window.matchMedia("(max-width: 767px)").matches) {
-      window.scrollTo({ top: 0, behavior: "instant" });
+    if (window.matchMedia('(max-width: 767px)').matches) {
+      window.scrollTo({ top: 0, behavior: 'instant' });
     }
   };
 
-  const commentarySections = qt ? parseCommentarySections(qt.commentary || '') : [];
+  const commentarySections = qt ? parseCommentarySections(resolvedCommentary) : [];
 
   return (
     <div className="qt-mobile-reader space-y-6 max-md:space-y-3">
       {/* 100% 고정 너비 5단 세그먼트 탭 바 */}
       <nav
-        aria-label="묵상 순서 메뉴"
+        aria-label={t.tabNavAria}
         className={`qt-mobile-nav max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-30 max-md:rounded-none max-md:m-0 grid grid-cols-5 gap-1 p-1.5 rounded-2xl border transition-colors ${
           isNight
             ? 'bg-[#161D24] border-slate-800/90'
@@ -238,7 +330,11 @@ export default function QTReader({
 
       {/* 탭 0: 시작 기도 & 영적 선포 */}
       {activeTab === 'prayer' ? (
-        <OpeningPrayer onNextTab={() => changeTab('scripture')} theme={theme} />
+        <OpeningPrayer
+          onNextTab={() => changeTab('scripture')}
+          theme={theme}
+          language={language}
+        />
       ) : activeTab === 'plan' ? (
         <ReadingPlanCalendar
           targetDate={targetDate}
@@ -246,6 +342,7 @@ export default function QTReader({
           initialPlans={initialPlans}
           onSelectComplete={() => changeTab('prayer')}
           theme={theme}
+          language={language}
         />
       ) : !qt ? (
         <div
@@ -260,7 +357,7 @@ export default function QTReader({
               isNight ? 'text-slate-300' : 'text-slate-600'
             }`}
           >
-            선택하신 날짜({targetDate})에 등록된 묵상 본문이 없습니다.
+            {t.noMeditationForDate(targetDate)}
           </p>
           <div className="flex items-center justify-center gap-2.5">
             <button
@@ -272,7 +369,7 @@ export default function QTReader({
                   : 'text-slate-700 bg-slate-100 hover:bg-slate-200'
               }`}
             >
-              읽기표 달력 열기
+              {t.openPlanBtn}
             </button>
             {targetDate !== todayStr && (
               <Link
@@ -283,7 +380,7 @@ export default function QTReader({
                     : 'text-white bg-[#2B4C65] hover:bg-[#1E374B]'
                 }`}
               >
-                오늘의 묵상으로 이동
+                {t.goTodayBtn}
               </Link>
             )}
           </div>
@@ -304,11 +401,21 @@ export default function QTReader({
                   isNight ? 'border-slate-800' : 'border-slate-100'
                 }`}
               >
-                <span className="text-sm font-bold">오늘의 말씀</span>
-                <FontSizeControl isNight={isNight} fontScale={fontScale} setFontScale={setFontScale} />
+                <span className="text-sm font-bold">{t.todaysWord}</span>
+                <FontSizeControl
+                  isNight={isNight}
+                  fontScale={fontScale}
+                  setFontScale={setFontScale}
+                  language={language}
+                />
               </div>
 
-              <ScriptureContent qt={qt} isNight={isNight} sizeClass={scriptureSizeClass} />
+              <ScriptureContent
+                qt={qt}
+                isNight={isNight}
+                sizeClass={scriptureSizeClass}
+                language={language}
+              />
 
               <div
                 className={`pt-5 border-t flex justify-end ${
@@ -324,7 +431,7 @@ export default function QTReader({
                       : 'text-[#2B4C65] bg-[#EFF4F8] hover:bg-[#E1EBF3]'
                   }`}
                 >
-                  말씀 묵상 이어서 읽기 →
+                  {t.nextToMeditationBtn}
                 </button>
               </div>
             </section>
@@ -355,9 +462,14 @@ export default function QTReader({
                         isNight ? 'text-[#C5A67C]' : 'text-[#9A7B56]'
                       }`}
                     />
-                    말씀 속으로
+                    {t.intoTheWord}
                   </h3>
-                  <FontSizeControl isNight={isNight} fontScale={fontScale} setFontScale={setFontScale} />
+                  <FontSizeControl
+                    isNight={isNight}
+                    fontScale={fontScale}
+                    setFontScale={setFontScale}
+                    language={language}
+                  />
                 </div>
 
                 {commentarySections.length === 3 ? (
@@ -396,11 +508,11 @@ export default function QTReader({
                       isNight ? 'text-slate-300' : 'text-slate-700'
                     }`}
                   >
-                    {qt.commentary}
+                    {resolvedCommentary}
                   </div>
                 )}
 
-                {qt.theologian_quote && (
+                {resolvedTheologianQuote && (
                   <div
                     className={`mt-6 pt-5 border-t ${
                       isNight ? 'border-slate-800' : 'border-slate-100'
@@ -419,7 +531,7 @@ export default function QTReader({
                         }`}
                       />
                       <p className="text-xs sm:text-sm qt-desktop-guide leading-relaxed font-serif italic">
-                        {qt.theologian_quote}
+                        {resolvedTheologianQuote}
                       </p>
                     </div>
                   </div>
@@ -427,9 +539,10 @@ export default function QTReader({
               </section>
 
               <MeditationGuide
-                questionGod={qt.question_god}
-                questionApply={qt.question_apply}
+                questionGod={resolvedQuestionGod}
+                questionApply={resolvedQuestionApply}
                 theme={theme}
+                language={language}
               />
 
               <section
@@ -445,21 +558,21 @@ export default function QTReader({
                   }`}
                 >
                   <HeartHandshake className="w-4 h-4" />
-                  오늘의 기도 & 머무름
+                  {t.todaysPrayerTitle}
                 </h3>
                 <p
                   className={`${bodySizeClass} font-serif mb-3 ${
                     isNight ? 'text-slate-200' : 'text-slate-800'
                   }`}
                 >
-                  &ldquo;{qt.prayer}&rdquo;
+                  &ldquo;{resolvedPrayer}&rdquo;
                 </p>
                 <p
                   className={`text-xs ${
                     isNight ? 'text-slate-400' : 'text-slate-500'
                   }`}
                 >
-                  (잠시 기도로 주님의 임재 앞에 조용히 머무릅니다.)
+                  {t.prayerPauseNote}
                 </p>
               </section>
 
@@ -473,7 +586,7 @@ export default function QTReader({
                       : 'text-white bg-[#2B4C65] hover:bg-[#1E374B]'
                   }`}
                 >
-                  나의 묵상 기록 남기기 →
+                  {t.nextToNoteBtn}
                 </button>
               </div>
             </div>
@@ -483,8 +596,9 @@ export default function QTReader({
           {activeTab === 'note' && (
             <MeditationNote
               date={qt.publish_date}
-              title={`${qt.book} ${qt.chapter_range} - ${qt.title}`}
+              title={`${localizedBook} ${qt.chapter_range} - ${resolvedTitle}`}
               theme={theme}
+              language={language}
             />
           )}
         </>

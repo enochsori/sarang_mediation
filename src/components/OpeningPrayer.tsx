@@ -1,49 +1,32 @@
 'use client';
 
 import { useLocalStorageValue } from '@/hooks/useLocalStorageValue';
+import { UI_TEXT } from '@/lib/i18n';
+import { Language } from '@/types/qt';
 import { ThemeMode } from './ThemeQTClient';
 import { Sparkles, Heart, BookOpen, UserCheck } from 'lucide-react';
 
 interface Props {
   onNextTab: () => void;
   theme?: ThemeMode;
+  language?: Language;
 }
 
-export default function OpeningPrayer({ onNextTab, theme = 'day' }: Props) {
+export default function OpeningPrayer({
+  onNextTab,
+  theme = 'day',
+  language = 'ko',
+}: Props) {
   const [userName, setUserName] = useLocalStorageValue('qt-user-name', '');
   const isNight = theme === 'night';
+  const o = UI_TEXT[language].opening;
 
-  const handleNameChange = (val: string) => {
-    setUserName(val);
-  };
-
-  const displayName = userName.trim() || '000';
-
-  const prayers = [
-    {
-      label: 'A',
-      text: '예수님, 제 안에 가득 차 있는 죄와 잘못된 생각들을 십자가의 은혜로 용서해 주세요.',
-    },
-    {
-      label: 'B',
-      text: '성령님만이 하나님의 말씀을 알려주실 수 있는 분임을 믿습니다. 저에게 말씀의 의미를 가르쳐주세요.',
-    },
-    {
-      label: 'C',
-      text: '주님, 내가 듣고 싶은 말이 아니라, 주님이 말씀하기 원하시는 것을 듣게 해주세요. 나의 마음이 주님을 앞서가지 않기 원합니다.',
-    },
-  ];
+  const displayName = userName.trim() || o.defaultName;
 
   const declarations = [
-    { label: 'A', text: '하나님, 나는 하나님의 존귀한 자녀입니다.' },
-    { label: 'B', text: `${displayName}아(야), 나는 하나님의 존귀한 자녀야.` },
-    { label: 'C', text: '사단아, 나는 하나님의 존귀한 자녀다.' },
-  ];
-
-  const guides = [
-    { label: 'A', text: '눈으로 본문의 흐름을 파악하며 읽기' },
-    { label: 'B', text: '가장 마음에 와닿는 단어나 구절에 밑줄 그으며 읽기' },
-    { label: 'C', text: '한 번 더 소리 내어 크게 읽기' },
+    { label: 'A', text: o.declarations.a },
+    { label: 'B', text: o.declarations.b(displayName) },
+    { label: 'C', text: o.declarations.c },
   ];
 
   const cardClass = isNight
@@ -60,7 +43,7 @@ export default function OpeningPrayer({ onNextTab, theme = 'day' }: Props) {
               : 'text-[#2B4C65] bg-[#EFF4F8]'
           }`}
         >
-          묵상을 위한 기도
+          {o.badge}
         </span>
 
         <blockquote
@@ -68,7 +51,7 @@ export default function OpeningPrayer({ onNextTab, theme = 'day' }: Props) {
             isNight ? 'text-white' : 'text-slate-900'
           }`}
         >
-          &ldquo;주님 말씀해 주세요. 제가 듣고 따르기 원합니다.&rdquo;
+          {o.quote}
         </blockquote>
       </section>
 
@@ -79,11 +62,11 @@ export default function OpeningPrayer({ onNextTab, theme = 'day' }: Props) {
           }`}
         >
           <Heart className={`w-4 h-4 ${isNight ? 'text-[#7CA5C4]' : 'text-[#2B4C65]'}`} />
-          1. 마음 열기 기도
+          {o.prayersHeading}
         </h3>
 
         <div className="space-y-3">
-          {prayers.map((item) => (
+          {o.prayers.map((item) => (
             <div
               key={item.label}
               className={`flex items-start gap-3 qt-mobile-inner rounded-2xl p-4 border ${
@@ -129,7 +112,7 @@ export default function OpeningPrayer({ onNextTab, theme = 'day' }: Props) {
             <Sparkles
               className={`w-4 h-4 ${isNight ? 'text-[#C5A67C]' : 'text-[#9A7B56]'}`}
             />
-            2. 영적 선포 (믿음의 약 먹기)
+            {o.declarationsHeading}
           </h3>
 
           <div
@@ -144,11 +127,11 @@ export default function OpeningPrayer({ onNextTab, theme = 'day' }: Props) {
             />
             <input
               type="text"
-              aria-label="내 이름"
+              aria-label={o.nameInputAria}
               value={userName}
-              onChange={(e) => handleNameChange(e.target.value)}
-              placeholder="내 이름 입력 (예: 에녹)"
-              className={`w-32 md:w-40 text-xs md:text-sm focus:outline-none bg-transparent ${
+              onChange={(e) => setUserName(e.target.value)}
+              placeholder={o.namePlaceholder}
+              className={`w-36 md:w-44 text-xs md:text-sm focus:outline-none bg-transparent ${
                 isNight
                   ? 'text-slate-100 placeholder:text-slate-400'
                   : 'text-slate-800 placeholder:text-slate-500'
@@ -195,11 +178,11 @@ export default function OpeningPrayer({ onNextTab, theme = 'day' }: Props) {
           }`}
         >
           <BookOpen className={`w-4 h-4 ${isNight ? 'text-[#7CA5C4]' : 'text-[#2B4C65]'}`} />
-          3. 말씀 읽기 가이드
+          {o.guidesHeading}
         </h3>
 
         <div className="qt-mobile-steps grid sm:grid-cols-3 gap-2.5">
-          {guides.map((item) => (
+          {o.guides.map((item) => (
             <div
               key={item.label}
               className={`qt-mobile-inner rounded-2xl p-4 border space-y-1.5 ${
@@ -215,7 +198,7 @@ export default function OpeningPrayer({ onNextTab, theme = 'day' }: Props) {
                     : 'text-[#2B4C65] bg-[#EFF4F8]'
                 }`}
               >
-                Step {item.label}
+                {o.stepPrefix} {item.label}
               </span>
               <p
                 className={`text-xs qt-desktop-guide font-medium leading-relaxed ${
@@ -239,7 +222,7 @@ export default function OpeningPrayer({ onNextTab, theme = 'day' }: Props) {
               : 'text-white bg-[#2B4C65] hover:bg-[#1E374B]'
           }`}
         >
-          기도를 마쳤습니다. 오늘의 본문 읽기 →
+          {o.nextBtn}
         </button>
       </div>
     </div>

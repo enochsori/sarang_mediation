@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 import { connection } from 'next/server';
 import { supabase } from '@/lib/supabase';
-import { DailyQT } from '@/types/qt';
+import { DailyQT, Language, MeditationTranslation } from '@/types/qt';
 import { PlanItem } from '@/components/ReadingPlanCalendar';
 import ThemeQTClient from '@/components/ThemeQTClient';
 
@@ -19,7 +19,7 @@ function getTodayDateString() {
 function getMaxSelectableDate(todayStr: string): string {
   const [yStr, mStr] = todayStr.split('-');
   const year = Number(yStr);
-  const month = Number(mStr); // 1 ~ 12
+  const month = Number(mStr);
 
   if (month === 11) {
     return `${year}-12-31`;
@@ -67,12 +67,12 @@ async function QTContent({
   const lastDay = new Date(year, month, 0).getDate();
   const endDate = `${year}-${mm}-${String(lastDay).padStart(2, '0')}`;
 
-  const [{ data: qt }, { data: monthPlans }] = await Promise.all([
+  const [{ data: baseQt }, { data: monthPlans }] = await Promise.all([
     supabase
       .from('meditations')
       .select('*')
       .eq('publish_date', targetDate)
-      .single<DailyQT>(),
+      .maybeSingle<DailyQT>(),
     supabase
       .from('meditations')
       .select('publish_date, book, chapter_range')
@@ -80,6 +80,30 @@ async function QTContent({
       .lte('publish_date', endDate)
       .returns<PlanItem[]>(),
   ]);
+
+  let qt: DailyQT | null = baseQt ?? null;
+
+  if (qt) {
+    const { data: translationRows } = await supabase
+      .from('meditation_translations')
+      .select(
+        'id, meditation_id, language, title, praise_song, commentary, question_god, question_apply, prayer, theologian_quote, status'
+      )
+      .eq('meditation_id', qt.id)
+      .eq('status', 'published')
+      .returns<MeditationTranslation[]>();
+
+    if (translationRows && translationRows.length > 0) {
+      const translations: Partial<Record<Language, MeditationTranslation>> = {};
+      for (const row of translationRows) {
+        translations[row.language] = row;
+      }
+      qt = {
+        ...qt,
+        translations,
+      };
+    }
+  }
 
   const prevDate = shiftDate(targetDate, -1);
   const nextDate = shiftDate(targetDate, 1);
