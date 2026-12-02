@@ -4,10 +4,11 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { UI_TEXT, getLocalizedBookName } from '@/lib/i18n';
+import { PLAN_EXTRA_TEXT } from '@/lib/planNotice';
 import { Language } from '@/types/qt';
 import { ThemeMode } from './ThemeQTClient';
 import { getMaxSelectableDate } from './DatePickerModal';
-import { ChevronLeft, ChevronRight, CalendarDays, BookOpen } from 'lucide-react';
+import { ChevronLeft, ChevronRight, CalendarDays, BookOpen, Lock } from 'lucide-react';
 
 export interface PlanItem {
   publish_date: string;
@@ -35,6 +36,7 @@ export default function ReadingPlanCalendar({
   const router = useRouter();
   const isNight = theme === 'night';
   const p = UI_TEXT[language].plan;
+  const extra = PLAN_EXTRA_TEXT[language];
   const maxDateStr = getMaxSelectableDate(todayStr);
 
   const [initYear, initMonth] = targetDate.split('-').map(Number);
@@ -49,6 +51,7 @@ export default function ReadingPlanCalendar({
   });
   const [loading, setLoading] = useState(true);
   const [selectedDate, setSelectedDate] = useState(targetDate);
+  const [futureNoticeDate, setFutureNoticeDate] = useState<string | null>(null);
 
   useEffect(() => {
     const mm = String(viewMonth).padStart(2, '0');
@@ -89,6 +92,7 @@ export default function ReadingPlanCalendar({
 
   const handlePrevMonth = () => {
     setLoading(true);
+    setFutureNoticeDate(null);
     if (viewMonth === 1) {
       setViewYear(viewYear - 1);
       setViewMonth(12);
@@ -100,6 +104,7 @@ export default function ReadingPlanCalendar({
   const handleNextMonth = () => {
     if (!canGoNextMonth) return;
     setLoading(true);
+    setFutureNoticeDate(null);
     if (viewMonth === 12) {
       setViewYear(viewYear + 1);
       setViewMonth(1);
@@ -112,8 +117,12 @@ export default function ReadingPlanCalendar({
   const daysInMonth = new Date(viewYear, viewMonth, 0).getDate();
   const totalCells = Math.ceil((firstDayOfWeek + daysInMonth) / 7) * 7;
 
-  const handleCellClick = (fullDate: string, isDisabled: boolean) => {
-    if (isDisabled) return;
+  const handleOpenDate = (fullDate: string) => {
+    if (fullDate > maxDateStr) {
+      setFutureNoticeDate(fullDate);
+      return;
+    }
+    setFutureNoticeDate(null);
     if (onSelectComplete) onSelectComplete();
     router.push(`/?date=${fullDate}`);
   };
@@ -123,6 +132,7 @@ export default function ReadingPlanCalendar({
     ? selectedDate
     : `${monthPrefix}01`;
   const activePlan = plans[activeDate];
+  const isActiveFuture = activeDate > maxDateStr;
   const accent = isNight ? 'text-[#9CC0DC]' : 'text-[#2B4C65]';
 
   const activeDayNum = Number(activeDate.slice(-2));
@@ -210,6 +220,7 @@ export default function ReadingPlanCalendar({
         </div>
       </div>
 
+      {/* 모바일 달력 + 선택 날짜 본문 계획/안내 패널 */}
       <div className="md:hidden space-y-4">
         <div
           className={`rounded-2xl border p-2 ${
@@ -241,21 +252,27 @@ export default function ReadingPlanCalendar({
               const date = `${monthPrefix}${String(day).padStart(2, '0')}`;
               const selected = date === activeDate;
               const today = date === todayStr;
-              const disabled = date > maxDateStr;
+              const isFuture = date > maxDateStr;
               return (
                 <button
                   key={date}
                   type="button"
-                  disabled={disabled}
                   aria-label={p.cellAria(viewMonth, day, Boolean(plans[date]))}
                   aria-pressed={selected}
                   aria-current={today ? 'date' : undefined}
-                  onClick={() => setSelectedDate(date)}
-                  className={`relative flex min-h-11 min-w-0 flex-col items-center justify-center gap-1 rounded-xl text-sm font-semibold disabled:opacity-30 ${
+                  onClick={() => {
+                    setSelectedDate(date);
+                    setFutureNoticeDate(isFuture ? date : null);
+                  }}
+                  className={`relative flex min-h-11 min-w-0 flex-col items-center justify-center gap-1 rounded-xl text-sm font-semibold cursor-pointer ${
                     selected
                       ? isNight
                         ? 'bg-[#9CC0DC] text-[#11171D]'
                         : 'bg-[#2B4C65] text-white'
+                      : isFuture
+                      ? isNight
+                        ? 'text-slate-400/80'
+                        : 'text-slate-500'
                       : idx % 7 === 0
                       ? 'text-rose-500'
                       : idx % 7 === 6
@@ -272,6 +289,10 @@ export default function ReadingPlanCalendar({
                       plans[date]
                         ? selected
                           ? 'bg-current'
+                          : isFuture
+                          ? isNight
+                            ? 'bg-amber-400/60'
+                            : 'bg-amber-600/60'
                           : isNight
                           ? 'bg-[#D4AF37]'
                           : 'bg-[#9B784E]'
@@ -290,6 +311,7 @@ export default function ReadingPlanCalendar({
             <span className="h-1.5 w-1.5 rounded-full bg-[#B99B73]" /> {p.legendLabel}
           </div>
         </div>
+
         <div
           className={`rounded-2xl border p-4 space-y-3 ${
             isNight ? 'border-slate-800 bg-[#11171D]' : 'border-slate-200 bg-[#F8F9FB]'
@@ -311,25 +333,54 @@ export default function ReadingPlanCalendar({
                   {activePlan.chapter_range}
                 </p>
               </div>
-              <button
-                type="button"
-                disabled={activeDate > maxDateStr}
-                onClick={() => handleCellClick(activeDate, activeDate > maxDateStr)}
-                className={`w-full min-h-11 rounded-xl px-3 py-2 text-sm font-bold disabled:opacity-40 ${
-                  isNight ? 'bg-[#9CC0DC] text-[#11171D]' : 'bg-[#2B4C65] text-white'
-                }`}
-              >
-                {p.openMeditationBtn}
-              </button>
+
+              {isActiveFuture ? (
+                <div
+                  role="status"
+                  className={`rounded-xl border p-3 text-xs leading-relaxed flex items-start gap-2 ${
+                    isNight
+                      ? 'bg-amber-950/35 border-amber-500/30 text-amber-200'
+                      : 'bg-amber-50 border-amber-200 text-amber-900'
+                  }`}
+                >
+                  <Lock className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{extra.futureNotice(activeDate)}</span>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => handleOpenDate(activeDate)}
+                  className={`w-full min-h-11 rounded-xl px-3 py-2 text-sm font-bold cursor-pointer ${
+                    isNight ? 'bg-[#9CC0DC] text-[#11171D]' : 'bg-[#2B4C65] text-white'
+                  }`}
+                >
+                  {p.openMeditationBtn}
+                </button>
+              )}
             </>
           ) : (
             <p className={`text-sm ${accent}`}>
               {loading ? p.loading : p.noPlanForDay}
             </p>
           )}
+
+          {futureNoticeDate && futureNoticeDate !== activeDate && (
+            <div
+              role="status"
+              className={`rounded-xl border p-3 text-xs leading-relaxed flex items-start gap-2 ${
+                isNight
+                  ? 'bg-amber-950/35 border-amber-500/30 text-amber-200'
+                  : 'bg-amber-50 border-amber-200 text-amber-900'
+              }`}
+            >
+              <Lock className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{extra.futureNotice(futureNoticeDate)}</span>
+            </div>
+          )}
         </div>
       </div>
 
+      {/* 데스크톱 달력 */}
       <div
         className={`hidden md:block border rounded-2xl overflow-hidden ${
           isNight ? 'border-slate-800' : 'border-slate-200'
@@ -413,38 +464,32 @@ export default function ReadingPlanCalendar({
               <button
                 key={fullDate}
                 type="button"
-                disabled={isBeyondMax}
+                onClick={() => {
+                  setSelectedDate(fullDate);
+                  handleOpenDate(fullDate);
+                }}
                 aria-pressed={isSelected}
                 aria-current={isToday ? 'date' : undefined}
                 title={p.cellTitle(fullDate, localizedBook, plan?.chapter_range)}
-                onClick={() => handleCellClick(fullDate, isBeyondMax)}
-                className={`qt-mobile-calendar-cell min-h-[82px] sm:min-h-[96px] p-2 sm:p-2.5 text-left flex flex-col justify-between transition relative ${
+                className={`qt-mobile-calendar-cell min-h-[82px] sm:min-h-[96px] p-2 sm:p-2.5 text-left flex flex-col justify-between transition relative cursor-pointer ${
                   isSelected
                     ? isNight
                       ? 'bg-[#1F2D3D] ring-2 ring-inset ring-[#9CC0DC]'
                       : 'bg-[#EFF4F8] ring-2 ring-inset ring-[#2B4C65]'
                     : isBeyondMax
                     ? isNight
-                      ? 'bg-[#12171D]/70 cursor-not-allowed'
-                      : 'bg-white/80 cursor-not-allowed'
+                      ? 'bg-[#121920] hover:bg-[#18212B]'
+                      : 'bg-slate-50/80 hover:bg-slate-100/80'
                     : isNight
-                    ? 'bg-[#161D24] hover:bg-[#1C2630] cursor-pointer'
-                    : 'bg-white hover:bg-[#F8F9FB] cursor-pointer'
+                    ? 'bg-[#161D24] hover:bg-[#1C2630]'
+                    : 'bg-white hover:bg-[#F8F9FB]'
                 }`}
               >
-                <div className="flex items-center justify-between w-full">
-                  <span
-                    className={`text-xs sm:text-sm font-bold tabular-nums ${
-                      isBeyondMax
-                        ? isNight
-                          ? 'text-slate-600'
-                          : 'text-slate-300'
-                        : dayColorClass
-                    }`}
-                  >
+                <div className="flex items-center justify-between w-full gap-1">
+                  <span className={`text-xs sm:text-sm font-bold tabular-nums ${dayColorClass}`}>
                     {dayNum}
                   </span>
-                  {isToday && (
+                  {isToday ? (
                     <span
                       className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full leading-none ${
                         isNight
@@ -454,33 +499,27 @@ export default function ReadingPlanCalendar({
                     >
                       {p.todayBadge}
                     </span>
-                  )}
+                  ) : isBeyondMax && plan ? (
+                    <Lock
+                      className={`w-3 h-3 shrink-0 ${
+                        isNight ? 'text-slate-500' : 'text-slate-400'
+                      }`}
+                    />
+                  ) : null}
                 </div>
 
                 {plan ? (
                   <div className="qt-mobile-plan-detail mt-2 space-y-0.5 leading-tight">
                     <div
                       className={`text-[11px] sm:text-xs md:text-sm font-semibold truncate ${
-                        isBeyondMax
-                          ? isNight
-                            ? 'text-slate-600'
-                            : 'text-slate-400'
-                          : isNight
-                          ? 'text-slate-200'
-                          : 'text-slate-800'
+                        isNight ? 'text-slate-200' : 'text-slate-800'
                       }`}
                     >
                       {localizedBook}
                     </div>
                     <div
                       className={`text-[10px] sm:text-[11px] md:text-xs truncate tabular-nums ${
-                        isBeyondMax
-                          ? isNight
-                            ? 'text-slate-700'
-                            : 'text-slate-300'
-                          : isNight
-                          ? 'text-slate-400'
-                          : 'text-slate-500'
+                        isNight ? 'text-slate-400' : 'text-slate-500'
                       }`}
                     >
                       {plan.chapter_range}
@@ -494,6 +533,34 @@ export default function ReadingPlanCalendar({
           })}
         </div>
       </div>
+
+      {futureNoticeDate && (
+        <div
+          role="status"
+          className={`rounded-2xl border px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-2 ${
+            isNight
+              ? 'bg-amber-950/35 border-amber-500/30 text-amber-200'
+              : 'bg-amber-50 border-amber-200 text-amber-900'
+          }`}
+        >
+          <div className="flex items-center gap-2">
+            <Lock className="w-4 h-4 shrink-0" />
+            <span>{extra.futureNotice(futureNoticeDate)}</span>
+          </div>
+          {targetDate !== todayStr && (
+            <button
+              type="button"
+              onClick={() => {
+                if (onSelectComplete) onSelectComplete();
+                router.push('/');
+              }}
+              className="font-bold underline cursor-pointer"
+            >
+              {extra.goTodayAction}
+            </button>
+          )}
+        </div>
+      )}
 
       <div
         className={`hidden md:flex items-center justify-between text-xs pt-1 ${
