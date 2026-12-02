@@ -1,3 +1,5 @@
+import { isValidDate } from "@/lib/date-policy";
+import { getMaxSelectableDate } from "@/lib/date-policy";
 import { Suspense } from 'react';
 import { connection } from 'next/server';
 import { supabase } from '@/lib/supabase';
@@ -16,20 +18,10 @@ function getTodayDateString() {
   }).format(new Date());
 }
 
-function getMaxSelectableDate(todayStr: string): string {
-  const [yStr, mStr] = todayStr.split('-');
-  const year = Number(yStr);
-  const month = Number(mStr);
 
-  if (month === 11) {
-    return `${year}-12-31`;
-  }
-
-  return todayStr;
-}
 
 function isValidYMD(dateStr: string): boolean {
-  return /^\d{4}-\d{2}-\d{2}$/.test(dateStr);
+  return isValidDate(dateStr);
 }
 
 function shiftDate(dateStr: string, days: number) {
@@ -67,7 +59,7 @@ async function QTContent({
   const lastDay = new Date(year, month, 0).getDate();
   const endDate = `${year}-${mm}-${String(lastDay).padStart(2, '0')}`;
 
-  const [{ data: baseQt }, { data: monthPlans }] = await Promise.all([
+  const [{ data: baseQt, error: qtError }, { data: monthPlans, error: planError }] = await Promise.all([
     supabase
       .from('meditations')
       .select('*')
@@ -81,10 +73,12 @@ async function QTContent({
       .returns<PlanItem[]>(),
   ]);
 
+  if (qtError || planError) throw new Error("QT data unavailable");
+
   let qt: DailyQT | null = baseQt ?? null;
 
   if (qt) {
-    const { data: translationRows } = await supabase
+    const { data: translationRows, error: translationError } = await supabase
       .from('meditation_translations')
       .select(
         'id, meditation_id, language, title, praise_song, commentary, question_god, question_apply, prayer, theologian_quote, status'
@@ -93,6 +87,7 @@ async function QTContent({
       .eq('status', 'published')
       .returns<MeditationTranslation[]>();
 
+    if (translationError) throw new Error("QT translations unavailable");
     if (translationRows && translationRows.length > 0) {
       const translations: Partial<Record<Language, MeditationTranslation>> = {};
       for (const row of translationRows) {

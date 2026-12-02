@@ -117,6 +117,7 @@ export default function ThemeQTClient({
 }: Props) {
   const [storedTheme, setTheme] = useLocalStorageValue('qt-theme-mode', 'day');
   const [storedLang, setLanguage] = useLocalStorageValue('qt-language', 'ko');
+  useEffect(() => { document.documentElement.lang = ['ko', 'en', 'fr'].includes(storedLang) ? storedLang : 'ko'; }, [storedLang]);
   const theme: ThemeMode = storedTheme === 'night' ? 'night' : 'day';
   const language: Language = normalizeLanguage(storedLang);
   const t = UI_TEXT[language];

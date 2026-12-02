@@ -50,6 +50,8 @@ export default function ReadingPlanCalendar({
     return map;
   });
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [retry, setRetry] = useState(0);
   const [selectedDate, setSelectedDate] = useState(targetDate);
   const [futureNoticeDate, setFutureNoticeDate] = useState<string | null>(null);
 
@@ -69,6 +71,7 @@ export default function ReadingPlanCalendar({
       .then(({ data, error }) => {
         if (!isMounted) return;
         if (error) {
+          setLoadError(true);
           console.error('Failed to load reading plan:', error.message);
         }
         if (data) {
@@ -76,6 +79,7 @@ export default function ReadingPlanCalendar({
           data.forEach((item) => {
             map[item.publish_date] = item;
           });
+          setLoadError(false);
           setPlans((prev) => ({ ...prev, ...map }));
         }
         setLoading(false);
@@ -84,7 +88,7 @@ export default function ReadingPlanCalendar({
     return () => {
       isMounted = false;
     };
-  }, [viewYear, viewMonth]);
+  }, [viewYear, viewMonth, retry]);
 
   const [maxYear, maxMonth] = maxDateStr.split('-').map(Number);
   const canGoNextMonth =
@@ -145,6 +149,7 @@ export default function ReadingPlanCalendar({
     return `${wd}, ${m}/${d}/${y}`;
   };
 
+  if (loadError && !loading) return <div role="alert" className="p-4"><p>{{ko:"읽기표를 불러오지 못했습니다.",en:"Could not load reading plan.",fr:"Impossible de charger le calendrier."}[language]}</p><button onClick={() => { setLoading(true); setRetry(v => v + 1); }} className="underline">{UI_TEXT[language].retryBtn}</button></div>;
   return (
     <section
       className={`qt-mobile-calendar rounded-3xl p-5 sm:p-7 border space-y-5 ${

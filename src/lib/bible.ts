@@ -6,6 +6,7 @@ export const BIBLE_VERSIONS = [
   { id: 'ESV', lang: 'en', label: 'ESV' },
   { id: 'NASB2020', lang: 'en', label: 'NASB 2020' },
   { id: 'NET', lang: 'en', label: 'NET' },
+  ...(process.env.NEXT_PUBLIC_ENABLE_LSG1910 === 'true' ? [{ id: 'LSG1910', lang: 'fr', label: 'Louis Segond 1910' } as const] : []),
 ] as const;
 
 export type BibleVersion = (typeof BIBLE_VERSIONS)[number]['id'];

@@ -1,4 +1,5 @@
 'use client';
+import { getMaxSelectableDate } from '@/lib/date-policy';
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -9,24 +10,14 @@ interface Props {
   todayStr: string;   // YYYY-MM-DD
 }
 
-export function getMaxSelectableDate(todayStr: string): string {
-  const [yStr, mStr] = todayStr.split('-');
-  const year = Number(yStr);
-  const month = Number(mStr); // 1 ~ 12
-
-  if (month === 11) {
-    return `${year}-12-31`;
-  }
-
-  return todayStr;
-}
+export { getMaxSelectableDate } from "@/lib/date-policy";
 
 export default function DatePickerModal({ targetDate, todayStr }: Props) {
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
 
   const maxDateStr = getMaxSelectableDate(todayStr);
-  const isNovPreviewWindow = todayStr.slice(5, 7) === '11';
+  const isNovPreviewWindow = maxDateStr > todayStr;
 
   const [initYear, initMonth] = targetDate.split('-').map(Number);
   const [viewYear, setViewYear] = useState(initYear);
@@ -183,7 +174,7 @@ export default function DatePickerModal({ targetDate, todayStr }: Props) {
             <div className="pt-2 border-t border-stone-100 flex justify-between items-center">
               <span className="text-[11px] text-stone-400">
                 {isNovPreviewWindow
-                  ? '11월 동안은 12월 말일까지 확인할 수 있습니다'
+                  ? '설정된 공개 날짜까지 확인할 수 있습니다'
                   : '오늘 이후 날짜는 열리지 않습니다'}
               </span>
               <button

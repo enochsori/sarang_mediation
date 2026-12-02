@@ -68,7 +68,7 @@ function NoteEditor({
     setTimeout(() => setSaved(false), 2000);
   };
 
-  const handleCopy = () => {
+  const handleCopy = async () => {
     const shareText = [
       n.shareHeader(date),
       `📖 ${title}`,
@@ -79,7 +79,13 @@ function NoteEditor({
       `🌱 ${n.shareActionLabel}`,
       actionNote || n.emptyNote,
     ].join('\n');
-    navigator.clipboard.writeText(shareText);
+    try {
+      await navigator.clipboard.writeText(shareText);
+    } catch {
+      setCopied(false);
+      window.alert({ko: "복사하지 못했습니다. 다시 시도해주세요.", en: "Copy failed. Please try again.", fr: "La copie a échoué. Réessayez."}[language]);
+      return;
+    }
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
