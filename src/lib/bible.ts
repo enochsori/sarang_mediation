@@ -6,7 +6,10 @@ export const BIBLE_VERSIONS = [
   { id: 'ESV', lang: 'en', label: 'ESV' },
   { id: 'NASB2020', lang: 'en', label: 'NASB 2020' },
   { id: 'NET', lang: 'en', label: 'NET' },
-  ...(process.env.NEXT_PUBLIC_ENABLE_LSG1910 === 'true' ? [{ id: 'LSG1910', lang: 'fr', label: 'Louis Segond 1910' } as const] : []),
+  { id: 'S21', lang: 'fr', label: 'Segond 21' },
+  ...(process.env.NEXT_PUBLIC_ENABLE_LSG1910 === 'true'
+    ? [{ id: 'LSG1910', lang: 'fr', label: 'Louis Segond 1910' } as const]
+    : []),
 ] as const;
 
 export type BibleVersion = (typeof BIBLE_VERSIONS)[number]['id'];
@@ -157,7 +160,7 @@ const books: Record<string, string> = {
   "Jean": "JHN",
   "1 Jean": "1JN",
   "Psaumes": "PSA",
-  "Ecclésiaste": "ECC"
+  "Ecclésiaste": "ECC",
 };
 
 export function resolveBookCode(book: string): string | undefined {
@@ -203,7 +206,8 @@ export async function fetchScripture(
     let endVerse: number;
 
     const fullMatch = seg.match(/^(\d+):(\d+)(?:-(?:(\d+):)?(\d+))?$/);
-    const verseOnlyMatch = !fullMatch && lastChapter > 0 ? seg.match(/^(\d+)(?:-(\d+))?$/) : null;
+    const verseOnlyMatch =
+      !fullMatch && lastChapter > 0 ? seg.match(/^(\d+)(?:-(\d+))?$/) : null;
 
     if (fullMatch) {
       startChapter = Number(fullMatch[1]);
