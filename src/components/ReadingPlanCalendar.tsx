@@ -25,6 +25,9 @@ interface Props {
   language?: Language;
 }
 
+const PLAN_END_YEAR = 2030;
+const PLAN_END_MONTH = 6;
+
 export default function ReadingPlanCalendar({
   targetDate,
   todayStr,
@@ -90,9 +93,9 @@ export default function ReadingPlanCalendar({
     };
   }, [viewYear, viewMonth, retry]);
 
-  const [maxYear, maxMonth] = maxDateStr.split('-').map(Number);
   const canGoNextMonth =
-    viewYear < maxYear || (viewYear === maxYear && viewMonth < maxMonth);
+    viewYear < PLAN_END_YEAR ||
+    (viewYear === PLAN_END_YEAR && viewMonth < PLAN_END_MONTH);
 
   const handlePrevMonth = () => {
     setLoading(true);
@@ -149,7 +152,30 @@ export default function ReadingPlanCalendar({
     return `${wd}, ${m}/${d}/${y}`;
   };
 
-  if (loadError && !loading) return <div role="alert" className="p-4"><p>{{ko:"읽기표를 불러오지 못했습니다.",en:"Could not load reading plan.",fr:"Impossible de charger le calendrier."}[language]}</p><button onClick={() => { setLoading(true); setRetry(v => v + 1); }} className="underline">{UI_TEXT[language].retryBtn}</button></div>;
+  if (loadError && !loading) {
+    return (
+      <div role="alert" className="p-4">
+        <p>
+          {{
+            ko: '읽기표를 불러오지 못했습니다.',
+            en: 'Could not load reading plan.',
+            fr: 'Impossible de charger le calendrier.',
+          }[language]}
+        </p>
+        <button
+          type="button"
+          onClick={() => {
+            setLoading(true);
+            setRetry((v) => v + 1);
+          }}
+          className="underline cursor-pointer"
+        >
+          {UI_TEXT[language].retryBtn}
+        </button>
+      </div>
+    );
+  }
+
   return (
     <section
       className={`qt-mobile-calendar rounded-3xl p-5 sm:p-7 border space-y-5 ${
