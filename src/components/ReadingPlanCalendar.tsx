@@ -1,14 +1,22 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { UI_TEXT, getLocalizedBookName } from '@/lib/i18n';
 import { PLAN_EXTRA_TEXT } from '@/lib/planNotice';
+import { CompletedDatesMap, getLegacyNoteDates } from '@/lib/qtLocalStore';
 import { Language } from '@/types/qt';
 import { ThemeMode } from './ThemeQTClient';
 import { getMaxSelectableDate } from './DatePickerModal';
-import { ChevronLeft, ChevronRight, CalendarDays, BookOpen, Lock } from 'lucide-react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  CalendarDays,
+  BookOpen,
+  Lock,
+  CheckCircle2,
+} from 'lucide-react';
 
 export interface PlanItem {
   publish_date: string;
@@ -20,6 +28,7 @@ interface Props {
   targetDate: string;
   todayStr: string;
   initialPlans: PlanItem[];
+  completedDates?: CompletedDatesMap;
   onSelectComplete?: () => void;
   theme?: ThemeMode;
   language?: Language;
@@ -28,10 +37,32 @@ interface Props {
 const PLAN_END_YEAR = 2030;
 const PLAN_END_MONTH = 6;
 
+const CALENDAR_PROGRESS_LABELS: Record<
+  Language,
+  {
+    completedBadge: string;
+    monthCount: (count: number) => string;
+  }
+> = {
+  ko: {
+    completedBadge: '묵상 완료',
+    monthCount: (count) => `이번 달 참여 ${count}일`,
+  },
+  en: {
+    completedBadge: 'Completed',
+    monthCount: (count) => `${count} day${count === 1 ? '' : 's'} this month`,
+  },
+  fr: {
+    completedBadge: 'Terminé',
+    monthCount: (count) => `${count} jour${count > 1 ? 's' : ''} ce mois-ci`,
+  },
+};
+
 export default function ReadingPlanCalendar({
   targetDate,
   todayStr,
   initialPlans,
+  completedDates = {},
   onSelectComplete,
   theme = 'day',
   language = 'ko',
@@ -40,6 +71,7 @@ export default function ReadingPlanCalendar({
   const isNight = theme === 'night';
   const p = UI_TEXT[language].plan;
   const extra = PLAN_EXTRA_TEXT[language];
+  const progressLabels = CALENDAR_PROGRESS_LABELS[language];
   const maxDateStr = getMaxSelectableDate(todayStr);
 
   const [initYear, initMonth] = targetDate.split('-').map(Number);
@@ -57,6 +89,14 @@ export default function ReadingPlanCalendar({
   const [retry, setRetry] = useState(0);
   const [selectedDate, setSelectedDate] = useState(targetDate);
   const [futureNoticeDate, setFutureNoticeDate] = useState<string | null>(null);
+
+  const effectiveCompletedSet = useMemo(() => {
+    const set = new Set<string>(Object.keys(completedDates));
+    for (const d of getLegacyNoteDates()) {
+      set.add(d);
+    }
+    return set;
+  }, [completedDates]);
 
   useEffect(() => {
     const mm = String(viewMonth).padStart(2, '0');
@@ -135,11 +175,20 @@ export default function ReadingPlanCalendar({
   };
 
   const monthPrefix = `${viewYear}-${String(viewMonth).padStart(2, '0')}-`;
+  const monthCompletedCount = useMemo(() => {
+    let count = 0;
+    effectiveCompletedSet.forEach((d) => {
+      if (d.startsWith(monthPrefix)) count++;
+    });
+    return count;
+  }, [effectiveCompletedSet, monthPrefix]);
+
   const activeDate = selectedDate.startsWith(monthPrefix)
     ? selectedDate
     : `${monthPrefix}01`;
   const activePlan = plans[activeDate];
   const isActiveFuture = activeDate > maxDateStr;
+  const isActiveCompleted = effectiveCompletedSet.has(activeDate);
   const accent = isNight ? 'text-[#9CC0DC]' : 'text-[#2B4C65]';
 
   const activeDayNum = Number(activeDate.slice(-2));
@@ -184,18 +233,32 @@ export default function ReadingPlanCalendar({
           : 'bg-white border-slate-200/80 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.03)]'
       }`}
     >
-      <div className="qt-mobile-calendar-header flex items-center justify-between max-md:flex-col max-md:items-stretch">
-        <div className="flex items-center gap-2">
-          <CalendarDays
-            className={`w-4 h-4 ${isNight ? 'text-[#9CC0DC]' : 'text-[#2B4C65]'}`}
-          />
-          <h3
-            className={`text-sm qt-desktop-heading font-bold ${
-              isNight ? 'text-slate-100' : 'text-slate-900'
+      <div className="qt-mobile-calendar-header flex items-center justify-between gap-2 max-md:flex-col max-md:items-stretch">
+        <div className="flex items-center justify-between sm:justify-start gap-2">
+          <div className="flex items-center gap-2">
+            <CalendarDays
+              className={`w-4 h-4 ${isNight ? 'text-[#9CC0DC]' : 'text-[#2B4C65]'}`}
+            />
+            <h3
+              className={`text-sm qt-desktop-heading font-bold ${
+                isNight ? 'text-slate-100' : 'text-slate-900'
+              }`}
+            >
+              {p.heading}
+            </h3>
+          </div>
+
+          <span
+            className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full inline-flex items-center gap-1 ${
+              isNight
+                ? 'bg-emerald-950/60 text-emerald-300 border border-emerald-500/30'
+                : 'bg-emerald-50 text-emerald-800 border border-emerald-200'
             }`}
           >
-            {p.heading}
-          </h3>
+            <CheckCircle2 className="w-3 h-3" />
+            {progressLabels.monthCount(monthCompletedCount)}
+          </span>
+
           {loading && (
             <span
               className={`text-[11px] ${
@@ -284,6 +347,8 @@ export default function ReadingPlanCalendar({
               const selected = date === activeDate;
               const today = date === todayStr;
               const isFuture = date > maxDateStr;
+              const isCompleted = effectiveCompletedSet.has(date);
+
               return (
                 <button
                   key={date}
@@ -314,32 +379,55 @@ export default function ReadingPlanCalendar({
                   } ${today ? 'ring-1 ring-inset ring-sky-500' : ''}`}
                 >
                   {day}
-                  <span
-                    aria-hidden="true"
-                    className={`h-1 w-1 rounded-full ${
-                      plans[date]
-                        ? selected
-                          ? 'bg-current'
-                          : isFuture
-                          ? isNight
-                            ? 'bg-amber-400/60'
-                            : 'bg-amber-600/60'
+                  {isCompleted ? (
+                    <span
+                      aria-hidden="true"
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        selected
+                          ? 'bg-emerald-300'
                           : isNight
-                          ? 'bg-[#D4AF37]'
-                          : 'bg-[#9B784E]'
-                        : 'bg-transparent'
-                    }`}
-                  />
+                          ? 'bg-emerald-400'
+                          : 'bg-emerald-600'
+                      }`}
+                    />
+                  ) : (
+                    <span
+                      aria-hidden="true"
+                      className={`h-1 w-1 rounded-full ${
+                        plans[date]
+                          ? selected
+                            ? 'bg-current'
+                            : isFuture
+                            ? isNight
+                              ? 'bg-amber-400/60'
+                              : 'bg-amber-600/60'
+                            : isNight
+                            ? 'bg-[#D4AF37]'
+                            : 'bg-[#9B784E]'
+                          : 'bg-transparent'
+                      }`}
+                    />
+                  )}
                 </button>
               );
             })}
           </div>
           <div
-            className={`mt-2 flex items-center gap-2 border-t pt-3 text-xs ${
+            className={`mt-2 flex flex-wrap items-center gap-4 border-t pt-3 text-xs ${
               isNight ? 'border-slate-800 text-slate-400' : 'border-slate-200 text-slate-600'
             }`}
           >
-            <span className="h-1.5 w-1.5 rounded-full bg-[#B99B73]" /> {p.legendLabel}
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#B99B73]" /> {p.legendLabel}
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  isNight ? 'bg-emerald-400' : 'bg-emerald-600'
+                }`}
+              />
+              {progressLabels.completedBadge}
+            </span>
           </div>
         </div>
 
@@ -348,9 +436,23 @@ export default function ReadingPlanCalendar({
             isNight ? 'border-slate-800 bg-[#11171D]' : 'border-slate-200 bg-[#F8F9FB]'
           }`}
         >
-          <p className={`text-sm ${isNight ? 'text-slate-400' : 'text-slate-600'}`}>
-            {formatDayHeader(viewYear, viewMonth, activeDayNum, activeWeekdayLabel)}
-          </p>
+          <div className="flex items-center justify-between gap-2">
+            <p className={`text-sm ${isNight ? 'text-slate-400' : 'text-slate-600'}`}>
+              {formatDayHeader(viewYear, viewMonth, activeDayNum, activeWeekdayLabel)}
+            </p>
+            {isActiveCompleted && (
+              <span
+                className={`text-[11px] font-semibold px-2 py-0.5 rounded-full inline-flex items-center gap-1 ${
+                  isNight
+                    ? 'bg-emerald-950/60 text-emerald-300 border border-emerald-500/30'
+                    : 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                }`}
+              >
+                <CheckCircle2 className="w-3 h-3" />
+                {progressLabels.completedBadge}
+              </span>
+            )}
+          </div>
           {activePlan ? (
             <>
               <div className="flex items-center gap-3">
@@ -474,6 +576,7 @@ export default function ReadingPlanCalendar({
             const isBeyondMax = fullDate > maxDateStr;
             const isSelected = fullDate === targetDate;
             const isToday = fullDate === todayStr;
+            const isCompleted = effectiveCompletedSet.has(fullDate);
             const dayOfWeek = idx % 7;
 
             const dayColorClass =
@@ -520,23 +623,33 @@ export default function ReadingPlanCalendar({
                   <span className={`text-xs sm:text-sm font-bold tabular-nums ${dayColorClass}`}>
                     {dayNum}
                   </span>
-                  {isToday ? (
-                    <span
-                      className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full leading-none ${
-                        isNight
-                          ? 'bg-[#9CC0DC] text-[#0F1419]'
-                          : 'bg-[#2B4C65] text-white'
-                      }`}
-                    >
-                      {p.todayBadge}
-                    </span>
-                  ) : isBeyondMax && plan ? (
-                    <Lock
-                      className={`w-3 h-3 shrink-0 ${
-                        isNight ? 'text-slate-500' : 'text-slate-400'
-                      }`}
-                    />
-                  ) : null}
+                  <div className="flex items-center gap-1">
+                    {isCompleted && (
+                      <CheckCircle2
+                        aria-label={progressLabels.completedBadge}
+                        className={`w-3.5 h-3.5 shrink-0 ${
+                          isNight ? 'text-emerald-400' : 'text-emerald-600'
+                        }`}
+                      />
+                    )}
+                    {isToday ? (
+                      <span
+                        className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full leading-none ${
+                          isNight
+                            ? 'bg-[#9CC0DC] text-[#0F1419]'
+                            : 'bg-[#2B4C65] text-white'
+                        }`}
+                      >
+                        {p.todayBadge}
+                      </span>
+                    ) : isBeyondMax && plan ? (
+                      <Lock
+                        className={`w-3 h-3 shrink-0 ${
+                          isNight ? 'text-slate-500' : 'text-slate-400'
+                        }`}
+                      />
+                    ) : null}
+                  </div>
                 </div>
 
                 {plan ? (
@@ -598,7 +711,17 @@ export default function ReadingPlanCalendar({
           isNight ? 'text-slate-400' : 'text-slate-500'
         }`}
       >
-        <span>{p.footerHint}</span>
+        <div className="flex items-center gap-4">
+          <span>{p.footerHint}</span>
+          <span
+            className={`inline-flex items-center gap-1 font-semibold ${
+              isNight ? 'text-emerald-400' : 'text-emerald-700'
+            }`}
+          >
+            <CheckCircle2 className="w-3.5 h-3.5" />
+            {progressLabels.completedBadge}
+          </span>
+        </div>
         {targetDate !== todayStr && (
           <button
             type="button"

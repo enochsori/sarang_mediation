@@ -12,6 +12,7 @@ interface Props {
   title: string;
   theme?: ThemeMode;
   language?: Language;
+  onSavedNote?: () => void;
 }
 
 export default function MeditationNote({
@@ -19,6 +20,7 @@ export default function MeditationNote({
   title,
   theme = 'day',
   language = 'ko',
+  onSavedNote,
 }: Props) {
   return (
     <NoteEditor
@@ -27,6 +29,7 @@ export default function MeditationNote({
       title={title}
       theme={theme}
       language={language}
+      onSavedNote={onSavedNote}
     />
   );
 }
@@ -36,11 +39,13 @@ function NoteEditor({
   title,
   theme,
   language,
+  onSavedNote,
 }: {
   date: string;
   title: string;
   theme: ThemeMode;
   language: Language;
+  onSavedNote?: () => void;
 }) {
   const [raw, write] = useLocalStorageValue(`qt-note-${date}`, '');
   let stored = { verseNote: '', actionNote: '', prayerNote: '' };
@@ -67,6 +72,12 @@ function NoteEditor({
 
   const handleSave = () => {
     write(JSON.stringify({ verseNote, actionNote, prayerNote }));
+    if (
+      (verseNote.trim() || actionNote.trim() || prayerNote.trim()) &&
+      onSavedNote
+    ) {
+      onSavedNote();
+    }
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
   };
@@ -89,7 +100,13 @@ function NoteEditor({
       await navigator.clipboard.writeText(shareText);
     } catch {
       setCopied(false);
-      window.alert({ko: "복사하지 못했습니다. 다시 시도해주세요.", en: "Copy failed. Please try again.", fr: "La copie a échoué. Réessayez."}[language]);
+      window.alert(
+        {
+          ko: '복사하지 못했습니다. 다시 시도해주세요.',
+          en: 'Copy failed. Please try again.',
+          fr: 'La copie a échoué. Réessayez.',
+        }[language]
+      );
       return;
     }
     setCopied(true);

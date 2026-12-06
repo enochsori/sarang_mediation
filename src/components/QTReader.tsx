@@ -1,8 +1,19 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useLocalStorageValue } from '@/hooks/useLocalStorageValue';
-import { BIBLE_VERSIONS, fetchScripture, type BibleVersion } from '@/lib/bible';
+import {
+  BIBLE_VERSIONS,
+  fetchScripture,
+  resolveBookCode,
+  type BibleVersion,
+} from '@/lib/bible';
+import {
+  COMPLETED_DATES_STORAGE_KEY,
+  UNDERLINES_STORAGE_KEY,
+  parseCompletedDates,
+  parseUnderlines,
+} from '@/lib/qtLocalStore';
 import { UI_TEXT, getLocalizedBookName } from '@/lib/i18n';
 import { DailyQT, Language } from '@/types/qt';
 import { ThemeMode } from './ThemeQTClient';
@@ -19,6 +30,10 @@ import {
   CalendarDays,
   HeartHandshake,
   Quote,
+  Highlighter,
+  RotateCcw,
+  CheckCircle2,
+  Circle,
 } from 'lucide-react';
 
 interface Props {
@@ -32,6 +47,91 @@ interface Props {
 
 type TabType = 'prayer' | 'scripture' | 'meditation' | 'note' | 'plan';
 type FontScale = 'normal' | 'large' | 'xlarge';
+
+interface ParsedVerseLine {
+  verseKey: string;
+  prefix: string;
+  body: string;
+}
+
+const SCRIPTURE_UI_LABELS: Record<
+  Language,
+  {
+    underlineMode: string;
+    clearUnderlines: string;
+    underlineHint: string;
+    markComplete: string;
+    completedDone: string;
+  }
+> = {
+  ko: {
+    underlineMode: '밑줄',
+    clearUnderlines: '지우기',
+    underlineHint: '구절을 눌러 밑줄을 긋거나 지울 수 있습니다',
+    markComplete: '오늘 묵상 완료',
+    completedDone: '묵상 완료됨',
+  },
+  en: {
+    underlineMode: 'Underline',
+    clearUnderlines: 'Clear',
+    underlineHint: 'Tap a verse to toggle underline',
+    markComplete: 'Complete Meditation',
+    completedDone: 'Completed',
+  },
+  fr: {
+    underlineMode: 'Souligner',
+    clearUnderlines: 'Effacer',
+    underlineHint: 'Appuyez sur un verset pour souligner',
+    markComplete: 'Terminer la méditation',
+    completedDone: 'Méditation terminée',
+  },
+};
+
+function parseDefaultChapter(chapterRange: string): number {
+  const match = chapterRange.trim().match(/^(\d+)/);
+  return match ? Number(match[1]) : 1;
+}
+
+function parseScriptureLines(
+  rawText: string,
+  bookCode: string,
+  defaultChapter: number
+): ParsedVerseLine[] {
+  const lines = rawText.split('\n').filter((line) => line.trim().length > 0);
+  let currentChapter = defaultChapter;
+
+  return lines.map((line, idx) => {
+    const trimmed = line.trim();
+    // "1:18 Voici..." 형태 (장:절)
+    const chVerseMatch = trimmed.match(/^(\d+):(\d+)\s+([\s\S]+)$/);
+    if (chVerseMatch) {
+      currentChapter = Number(chVerseMatch[1]);
+      const verseNum = Number(chVerseMatch[2]);
+      return {
+        verseKey: `${bookCode}:${currentChapter}:${verseNum}`,
+        prefix: `${chVerseMatch[1]}:${chVerseMatch[2]}`,
+        body: chVerseMatch[3],
+      };
+    }
+
+    // "18 Voici..." 형태 (절)
+    const verseMatch = trimmed.match(/^(\d+)\s+([\s\S]+)$/);
+    if (verseMatch) {
+      const verseNum = Number(verseMatch[1]);
+      return {
+        verseKey: `${bookCode}:${currentChapter}:${verseNum}`,
+        prefix: verseMatch[1],
+        body: verseMatch[2],
+      };
+    }
+
+    return {
+      verseKey: `${bookCode}:${currentChapter}:line-${idx + 1}`,
+      prefix: '',
+      body: trimmed,
+    };
+  });
+}
 
 function parseCommentarySections(commentary: string) {
   const sectionPattern = /(?:^|\n)(?=[1-3]\.\s+[^\n]+)/g;
@@ -67,7 +167,14 @@ function ScriptureContent({
   language: Language;
 }) {
   const t = UI_TEXT[language];
+  const labels = SCRIPTURE_UI_LABELS[language];
   const [stored, setVersion] = useLocalStorageValue('qt-bible-version', 'KRV');
+  const [rawUnderlines, setRawUnderlines] = useLocalStorageValue(
+    UNDERLINES_STORAGE_KEY,
+    '{}'
+  );
+  const [underlineMode, setUnderlineMode] = useState(false);
+
   const version = BIBLE_VERSIONS.find((v) => v.id === stored)?.id ?? 'KRV';
   const key = JSON.stringify([qt.book, qt.chapter_range, version]);
   const [result, setResult] = useState<{
@@ -102,41 +209,136 @@ function ScriptureContent({
       ? getLocalizedBookName(qt.book, 'ko')
       : current?.bookName ?? getLocalizedBookName(qt.book, language);
 
+  const activeText = version === 'KRV' ? qt.scripture_text : current?.text ?? '';
+  const bookCode = resolveBookCode(qt.book) ?? qt.book.trim().toUpperCase();
+  const defaultChapter = useMemo(
+    () => parseDefaultChapter(qt.chapter_range),
+    [qt.chapter_range]
+  );
+
+  const parsedVerses = useMemo(
+    () => parseScriptureLines(activeText, bookCode, defaultChapter),
+    [activeText, bookCode, defaultChapter]
+  );
+
+  const underlinesMap = useMemo(
+    () => parseUnderlines(rawUnderlines),
+    [rawUnderlines]
+  );
+
+  const currentPassageUnderlinedKeys = useMemo(
+    () =>
+      parsedVerses
+        .map((v) => v.verseKey)
+        .filter((vKey) => Boolean(underlinesMap[vKey])),
+    [parsedVerses, underlinesMap]
+  );
+
+  const toggleVerseUnderline = (verseKey: string) => {
+    const next = { ...underlinesMap };
+    if (next[verseKey]) {
+      delete next[verseKey];
+    } else {
+      next[verseKey] = {
+        color: 'gold',
+        updatedAt: new Date().toISOString(),
+      };
+    }
+    setRawUnderlines(JSON.stringify(next));
+  };
+
+  const clearCurrentPassageUnderlines = () => {
+    if (currentPassageUnderlinedKeys.length === 0) return;
+    const next = { ...underlinesMap };
+    for (const vKey of currentPassageUnderlinedKeys) {
+      delete next[vKey];
+    }
+    setRawUnderlines(JSON.stringify(next));
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-sm font-semibold">
           {displayBookName} {qt.chapter_range}
         </span>
-        <select
-          aria-label={t.bibleVersionAria}
-          value={version}
-          onChange={(e) => {
-            setResult(null);
-            setVersion(e.target.value as BibleVersion);
-          }}
-          className={`rounded-lg border px-3 py-2 text-sm font-semibold cursor-pointer ${
+
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setUnderlineMode((prev) => !prev)}
+            aria-pressed={underlineMode}
+            className={`h-9 px-2.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer ${
+              underlineMode
+                ? isNight
+                  ? 'bg-[#323C48] border-[#D4AF37]/50 text-[#E6C35C]'
+                  : 'bg-[#FEF3C7] border-[#F59E0B]/50 text-[#92400E]'
+                : isNight
+                ? 'bg-[#11171D] border-slate-700 text-slate-300 hover:bg-[#1E2936]'
+                : 'bg-[#F8F9FB] border-slate-200 text-slate-600 hover:bg-slate-100'
+            }`}
+          >
+            <Highlighter className="w-3.5 h-3.5" />
+            <span>{labels.underlineMode}</span>
+          </button>
+
+          {underlineMode && currentPassageUnderlinedKeys.length > 0 && (
+            <button
+              type="button"
+              onClick={clearCurrentPassageUnderlines}
+              title={labels.clearUnderlines}
+              className={`h-9 px-2.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1 transition cursor-pointer ${
+                isNight
+                  ? 'bg-[#11171D] border-slate-700 text-slate-400 hover:text-slate-200'
+                  : 'bg-white border-slate-200 text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              <RotateCcw className="w-3 h-3" />
+              <span>{labels.clearUnderlines}</span>
+            </button>
+          )}
+
+          <select
+            aria-label={t.bibleVersionAria}
+            value={version}
+            onChange={(e) => {
+              setResult(null);
+              setVersion(e.target.value as BibleVersion);
+            }}
+            className={`h-9 rounded-lg border px-2.5 text-xs sm:text-sm font-semibold cursor-pointer ${
+              isNight
+                ? 'bg-[#23303E] border-slate-700 text-slate-100'
+                : 'bg-white border-slate-200 text-slate-800'
+            }`}
+          >
+            {BIBLE_VERSIONS.map((v) => (
+              <option key={v.id} value={v.id}>
+                {v.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      {underlineMode && (
+        <p
+          className={`text-xs px-3 py-2 rounded-xl border ${
             isNight
-              ? 'bg-[#23303E] border-slate-700 text-slate-100'
-              : 'bg-white border-slate-200 text-slate-800'
+              ? 'bg-[#11171D] border-slate-800 text-[#E6C35C]'
+              : 'bg-[#FFFBEB] border-amber-200/80 text-amber-900'
           }`}
         >
-          {BIBLE_VERSIONS.map((v) => (
-            <option key={v.id} value={v.id}>
-              {v.label}
-            </option>
-          ))}
-        </select>
-      </div>
+          {labels.underlineHint}
+        </p>
+      )}
+
       <div
         aria-live="polite"
-        className={`${sizeClass} whitespace-pre-line font-serif tracking-[-0.01em] ${
+        className={`${sizeClass} font-serif tracking-[-0.01em] ${
           isNight ? 'text-slate-200' : 'text-slate-800'
         }`}
       >
-        {version === 'KRV' ? (
-          qt.scripture_text
-        ) : current?.error ? (
+        {version !== 'KRV' && current?.error ? (
           <div className="text-sm" role="alert">
             {current.error}
             <button
@@ -150,8 +352,58 @@ function ScriptureContent({
               {t.retryBtn}
             </button>
           </div>
+        ) : version !== 'KRV' && !current?.text ? (
+          <p className="text-sm">{t.loadingScripture}</p>
         ) : (
-          current?.text ?? <p className="text-sm">{t.loadingScripture}</p>
+          <div className="space-y-1.5">
+            {parsedVerses.map((v) => {
+              const isUnderlined = Boolean(underlinesMap[v.verseKey]);
+              return (
+                <p
+                  key={v.verseKey}
+                  onClick={() => {
+                    if (underlineMode) toggleVerseUnderline(v.verseKey);
+                  }}
+                  role={underlineMode ? 'button' : undefined}
+                  tabIndex={underlineMode ? 0 : undefined}
+                  onKeyDown={(e) => {
+                    if (underlineMode && (e.key === 'Enter' || e.key === ' ')) {
+                      e.preventDefault();
+                      toggleVerseUnderline(v.verseKey);
+                    }
+                  }}
+                  className={`rounded-lg px-1.5 py-0.5 -mx-1.5 transition ${
+                    underlineMode
+                      ? isNight
+                        ? 'cursor-pointer hover:bg-slate-800/70'
+                        : 'cursor-pointer hover:bg-amber-50/80'
+                      : ''
+                  }`}
+                >
+                  {v.prefix && (
+                    <span
+                      className={`font-sans text-xs font-bold mr-1.5 select-none ${
+                        isNight ? 'text-[#9CC0DC]' : 'text-[#2B4C65]'
+                      }`}
+                    >
+                      {v.prefix}
+                    </span>
+                  )}
+                  <span
+                    className={
+                      isUnderlined
+                        ? isNight
+                          ? 'underline decoration-[#D4AF37] decoration-2 underline-offset-[5px] bg-[#D4AF37]/10 rounded-xs px-0.5'
+                          : 'underline decoration-amber-500 decoration-2 underline-offset-[5px] bg-amber-100/70 rounded-xs px-0.5'
+                        : undefined
+                    }
+                  >
+                    {v.body}
+                  </span>
+                </p>
+              );
+            })}
+          </div>
         )}
       </div>
     </div>
@@ -244,9 +496,47 @@ export default function QTReader({
 }: Props) {
   const [activeTab, setActiveTab] = useState<TabType>('prayer');
   const [fontScale, setFontScale] = useState<FontScale>('normal');
+  const [rawCompletedDates, setRawCompletedDates] = useLocalStorageValue(
+    COMPLETED_DATES_STORAGE_KEY,
+    '{}'
+  );
 
   const isNight = theme === 'night';
   const t = UI_TEXT[language];
+  const labels = SCRIPTURE_UI_LABELS[language];
+
+  const completedMap = useMemo(
+    () => parseCompletedDates(rawCompletedDates),
+    [rawCompletedDates]
+  );
+
+  const activeDateKey = qt?.publish_date ?? targetDate;
+  const isCurrentCompleted = Boolean(completedMap[activeDateKey]);
+
+  const toggleMeditationComplete = () => {
+    const next = { ...completedMap };
+    if (next[activeDateKey]) {
+      delete next[activeDateKey];
+    } else {
+      next[activeDateKey] = {
+        completedAt: new Date().toISOString(),
+        source: 'manual',
+      };
+    }
+    setRawCompletedDates(JSON.stringify(next));
+  };
+
+  const markMeditationCompleteByNote = (dateStr: string) => {
+    if (completedMap[dateStr]) return;
+    const next = {
+      ...completedMap,
+      [dateStr]: {
+        completedAt: new Date().toISOString(),
+        source: 'note' as const,
+      },
+    };
+    setRawCompletedDates(JSON.stringify(next));
+  };
 
   const activeTranslation = qt?.translations?.[language];
   const resolvedTitle = activeTranslation?.title || qt?.title || '';
@@ -340,6 +630,7 @@ export default function QTReader({
           targetDate={targetDate}
           todayStr={todayStr}
           initialPlans={initialPlans}
+          completedDates={completedMap}
           onSelectComplete={() => changeTab('prayer')}
           theme={theme}
           language={language}
@@ -576,7 +867,31 @@ export default function QTReader({
                 </p>
               </section>
 
-              <div className="flex justify-end">
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <button
+                  type="button"
+                  onClick={toggleMeditationComplete}
+                  aria-pressed={isCurrentCompleted}
+                  className={`text-xs md:text-sm font-semibold px-4 py-3 rounded-xl border inline-flex items-center gap-2 transition cursor-pointer ${
+                    isCurrentCompleted
+                      ? isNight
+                        ? 'bg-emerald-950/60 border-emerald-500/40 text-emerald-300'
+                        : 'bg-emerald-50 border-emerald-300 text-emerald-800'
+                      : isNight
+                      ? 'bg-[#1E2A36] border-slate-700 text-slate-300 hover:bg-[#263544]'
+                      : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                  }`}
+                >
+                  {isCurrentCompleted ? (
+                    <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  ) : (
+                    <Circle className="w-4 h-4 shrink-0" />
+                  )}
+                  <span>
+                    {isCurrentCompleted ? labels.completedDone : labels.markComplete}
+                  </span>
+                </button>
+
                 <button
                   type="button"
                   onClick={() => changeTab('note')}
@@ -599,6 +914,7 @@ export default function QTReader({
               title={`${localizedBook} ${qt.chapter_range} - ${resolvedTitle}`}
               theme={theme}
               language={language}
+              onSavedNote={() => markMeditationCompleteByNote(qt.publish_date)}
             />
           )}
         </>
