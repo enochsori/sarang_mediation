@@ -75,6 +75,21 @@ export function getLegacyNoteDates(): string[] {
   return dates;
 }
 
+// Infer legacy completions only when no explicit completion store exists.
+// An existing map may contain deliberate cancellations, which must be respected.
+export function migrateLegacyCompletions(write?: (raw: string) => void) {
+  if (typeof window === 'undefined') return;
+  const storage = window.localStorage;
+  if (storage.getItem(COMPLETED_DATES_STORAGE_KEY) !== null) return;
+  const completions: CompletedDatesMap = {};
+  for (const date of getLegacyNoteDates()) {
+    completions[date] = { completedAt: new Date().toISOString(), source: 'note' };
+  }
+  const raw = JSON.stringify(completions);
+  if (write) write(raw);
+  else storage.setItem(COMPLETED_DATES_STORAGE_KEY, raw);
+}
+
 export function parseUnderlines(raw: string): UnderlinesMap {
   if (!raw) return {};
   try {
@@ -110,14 +125,10 @@ export function exportLocalQTDataForSync() {
     };
   }
 
+  migrateLegacyCompletions();
   const completions = parseCompletedDates(
     window.localStorage.getItem(COMPLETED_DATES_STORAGE_KEY) || ''
   );
-  for (const d of getLegacyNoteDates()) {
-    if (!completions[d]) {
-      completions[d] = { completedAt: new Date().toISOString(), source: 'note' };
-    }
-  }
 
   const underlines = parseUnderlines(
     window.localStorage.getItem(UNDERLINES_STORAGE_KEY) || ''

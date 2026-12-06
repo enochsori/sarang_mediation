@@ -101,6 +101,13 @@ export const UI_TEXT: Record<
       actionPlaceholder: string;
       prayerLabel: string;
       prayerPlaceholder: string;
+      completionHeading: string;
+      completionDone: string;
+      completionHint: string;
+      completionButton: string;
+      completionUndo: string;
+      completionPlan: string;
+      storageError: string;
       saveBtn: string;
       savedBtn: string;
       copyBtn: string;
@@ -235,6 +242,13 @@ export const UI_TEXT: Record<
       actionPlaceholder: '가정과 일터에서 오늘 바로 실천할 한 가지 순종을 적어보세요.',
       prayerLabel: '오늘의 기도',
       prayerPlaceholder: '오늘 말씀을 통해 깨달은 것을 마음에 담아 하나님께 드리는 기도를 적어보세요.',
+      completionHeading: "오늘의 묵상을 마무리하며",
+      completionDone: "묵상을 마쳤습니다",
+      completionHint: "마음에 새긴 말씀을 삶 속에서 실천하세요.",
+      completionButton: "묵상 완료하기",
+      completionUndo: "묵상 완료됨 · 완료 취소",
+      completionPlan: "읽기표 확인하기",
+      storageError: "기기에 저장하지 못했습니다. 다시 시도해 주세요.",
       saveBtn: '내 기기에 저장',
       savedBtn: '저장 완료',
       copyBtn: '나눔용 복사',
@@ -370,6 +384,13 @@ export const UI_TEXT: Record<
       actionPlaceholder: 'Write one step of obedience you will practice at home or work today.',
       prayerLabel: 'My Prayer Today',
       prayerPlaceholder: 'Write your prayer to God in response to what you learned from today’s Scripture.',
+      completionHeading: "Closing your meditation",
+      completionDone: "Meditation completed",
+      completionHint: "Live out the Word you have received.",
+      completionButton: "Complete meditation",
+      completionUndo: "Completed · Undo",
+      completionPlan: "View reading plan",
+      storageError: "Unable to save on this device. Please try again.",
       saveBtn: 'Save on Device',
       savedBtn: 'Saved',
       copyBtn: 'Copy to Share',
@@ -510,6 +531,13 @@ export const UI_TEXT: Record<
       actionPlaceholder: 'Écrivez un geste concret d’obéissance à vivre aujourd’hui à la maison ou au travail.',
       prayerLabel: 'Ma prière du jour',
       prayerPlaceholder: 'Écrivez votre prière à Dieu en réponse à ce que vous avez découvert dans la Parole du jour.',
+      completionHeading: "Pour conclure la méditation",
+      completionDone: "Méditation terminée",
+      completionHint: "Mettez en pratique la Parole reçue.",
+      completionButton: "Terminer la méditation",
+      completionUndo: "Terminée · Annuler",
+      completionPlan: "Voir le plan de lecture",
+      storageError: "Impossible d’enregistrer sur cet appareil. Réessayez.",
       saveBtn: 'Enregistrer',
       savedBtn: 'Enregistré',
       copyBtn: 'Copier pour partager',

@@ -5,14 +5,16 @@ import { useLocalStorageValue } from '@/hooks/useLocalStorageValue';
 import { UI_TEXT } from '@/lib/i18n';
 import { Language } from '@/types/qt';
 import { ThemeMode } from './ThemeQTClient';
-import { PenLine, Check, Copy } from 'lucide-react';
+import { PenLine, Check, Copy, CheckCircle2, BookOpen, CalendarDays } from 'lucide-react';
 
 interface Props {
   date: string;
   title: string;
   theme?: ThemeMode;
   language?: Language;
-  onSavedNote?: () => void;
+  completed: boolean;
+  onToggleComplete: () => void;
+  onViewPlan: () => void;
 }
 
 export default function MeditationNote({
@@ -20,16 +22,20 @@ export default function MeditationNote({
   title,
   theme = 'day',
   language = 'ko',
-  onSavedNote,
+  completed,
+  onToggleComplete,
+  onViewPlan,
 }: Props) {
   return (
     <NoteEditor
-      key={`${date}-${language}`}
+      key={date}
       date={date}
       title={title}
       theme={theme}
       language={language}
-      onSavedNote={onSavedNote}
+      completed={completed}
+      onToggleComplete={onToggleComplete}
+      onViewPlan={onViewPlan}
     />
   );
 }
@@ -39,13 +45,17 @@ function NoteEditor({
   title,
   theme,
   language,
-  onSavedNote,
+  completed,
+  onToggleComplete,
+  onViewPlan,
 }: {
   date: string;
   title: string;
   theme: ThemeMode;
   language: Language;
-  onSavedNote?: () => void;
+  completed: boolean;
+  onToggleComplete: () => void;
+  onViewPlan: () => void;
 }) {
   const [raw, write] = useLocalStorageValue(`qt-note-${date}`, '');
   let stored = { verseNote: '', actionNote: '', prayerNote: '' };
@@ -70,16 +80,31 @@ function NoteEditor({
   const isNight = theme === 'night';
   const n = UI_TEXT[language].note;
 
+  const [storageError, setStorageError] = useState(false);
   const handleSave = () => {
-    write(JSON.stringify({ verseNote, actionNote, prayerNote }));
-    if (
-      (verseNote.trim() || actionNote.trim() || prayerNote.trim()) &&
-      onSavedNote
-    ) {
-      onSavedNote();
+    try {
+      write(JSON.stringify({ verseNote, actionNote, prayerNote }));
+      setVerseNote(null);
+      setActionNote(null);
+      setPrayerNote(null);
+      setStorageError(false);
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2000);
+      return true;
+    } catch {
+      setStorageError(true);
+      return false;
     }
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
+  };
+
+  const handleComplete = () => {
+    if (!completed && (verseDraft !== null || actionDraft !== null || prayerDraft !== null) && !handleSave()) return;
+    try {
+      onToggleComplete();
+      setStorageError(false);
+    } catch {
+      setStorageError(true);
+    }
   };
 
   const handleCopy = async () => {
@@ -114,6 +139,7 @@ function NoteEditor({
   };
 
   return (
+    <div className="space-y-5">
     <section
       className={`qt-mobile-card rounded-3xl p-7 border ${
         isNight
@@ -242,5 +268,16 @@ function NoteEditor({
         </div>
       </div>
     </section>
+    <section className={`flex flex-col items-center gap-3 px-3 py-5 text-center ${isNight ? 'text-slate-100' : 'text-slate-900'}`}>
+      {completed ? <CheckCircle2 className="w-8 h-8 text-emerald-500" /> : <BookOpen className={`w-8 h-8 ${isNight ? 'text-[#9CC0DC]' : 'text-[#2B4C65]'}`} />}
+      <h2 className="text-base font-bold">{completed ? n.completionDone : n.completionHeading}</h2>
+      <p className={`text-xs ${isNight ? 'text-slate-400' : 'text-slate-600'}`}>{n.completionHint}</p>
+      {storageError && <p role="alert" className="text-sm text-red-500">{n.storageError}</p>}
+      <button type="button" aria-pressed={completed} onClick={handleComplete} className={`w-full rounded-xl py-3 px-4 font-semibold text-sm inline-flex items-center justify-center gap-2 border transition cursor-pointer ${completed ? (isNight ? 'bg-emerald-950/60 text-emerald-300 border-emerald-500/40' : 'bg-emerald-50 text-emerald-800 border-emerald-300') : (isNight ? 'bg-[#9CC0DC] text-[#0F1419] border-transparent' : 'bg-[#2B4C65] text-white border-transparent')}`}>
+        <CheckCircle2 className="w-4 h-4" aria-hidden="true" />{completed ? n.completionUndo : n.completionButton}
+      </button>
+      {completed && <button type="button" onClick={onViewPlan} className="inline-flex items-center gap-2 text-xs font-semibold underline cursor-pointer"><CalendarDays className="w-4 h-4" aria-hidden="true" />{n.completionPlan}</button>}
+    </section>
+    </div>
   );
 }

@@ -12,6 +12,7 @@ import {
   COMPLETED_DATES_STORAGE_KEY,
   UNDERLINES_STORAGE_KEY,
   parseCompletedDates,
+  migrateLegacyCompletions,
   parseUnderlines,
 } from '@/lib/qtLocalStore';
 import { UI_TEXT, getLocalizedBookName } from '@/lib/i18n';
@@ -32,8 +33,6 @@ import {
   Quote,
   Highlighter,
   RotateCcw,
-  CheckCircle2,
-  Circle,
 } from 'lucide-react';
 
 interface Props {
@@ -503,7 +502,9 @@ export default function QTReader({
 
   const isNight = theme === 'night';
   const t = UI_TEXT[language];
-  const labels = SCRIPTURE_UI_LABELS[language];
+  useEffect(() => {
+    try { migrateLegacyCompletions(setRawCompletedDates); } catch { /* Retry on next visit. */ }
+  }, [setRawCompletedDates]);
 
   const completedMap = useMemo(
     () => parseCompletedDates(rawCompletedDates),
@@ -514,7 +515,7 @@ export default function QTReader({
   const isCurrentCompleted = Boolean(completedMap[activeDateKey]);
 
   const toggleMeditationComplete = () => {
-    const next = { ...completedMap };
+    const next = parseCompletedDates(window.localStorage.getItem(COMPLETED_DATES_STORAGE_KEY) || '');
     if (next[activeDateKey]) {
       delete next[activeDateKey];
     } else {
@@ -523,18 +524,6 @@ export default function QTReader({
         source: 'manual',
       };
     }
-    setRawCompletedDates(JSON.stringify(next));
-  };
-
-  const markMeditationCompleteByNote = (dateStr: string) => {
-    if (completedMap[dateStr]) return;
-    const next = {
-      ...completedMap,
-      [dateStr]: {
-        completedAt: new Date().toISOString(),
-        source: 'note' as const,
-      },
-    };
     setRawCompletedDates(JSON.stringify(next));
   };
 
@@ -867,31 +856,7 @@ export default function QTReader({
                 </p>
               </section>
 
-              <div className="flex flex-wrap items-center justify-between gap-2.5">
-                <button
-                  type="button"
-                  onClick={toggleMeditationComplete}
-                  aria-pressed={isCurrentCompleted}
-                  className={`text-xs md:text-sm font-semibold px-4 py-3 rounded-xl border inline-flex items-center gap-2 transition cursor-pointer ${
-                    isCurrentCompleted
-                      ? isNight
-                        ? 'bg-emerald-950/60 border-emerald-500/40 text-emerald-300'
-                        : 'bg-emerald-50 border-emerald-300 text-emerald-800'
-                      : isNight
-                      ? 'bg-[#1E2A36] border-slate-700 text-slate-300 hover:bg-[#263544]'
-                      : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
-                  }`}
-                >
-                  {isCurrentCompleted ? (
-                    <CheckCircle2 className="w-4 h-4 shrink-0" />
-                  ) : (
-                    <Circle className="w-4 h-4 shrink-0" />
-                  )}
-                  <span>
-                    {isCurrentCompleted ? labels.completedDone : labels.markComplete}
-                  </span>
-                </button>
-
+              <div className="flex flex-wrap items-center justify-end gap-2.5">
                 <button
                   type="button"
                   onClick={() => changeTab('note')}
@@ -914,7 +879,9 @@ export default function QTReader({
               title={`${localizedBook} ${qt.chapter_range} - ${resolvedTitle}`}
               theme={theme}
               language={language}
-              onSavedNote={() => markMeditationCompleteByNote(qt.publish_date)}
+              completed={isCurrentCompleted}
+              onToggleComplete={toggleMeditationComplete}
+              onViewPlan={() => changeTab('plan')}
             />
           )}
         </>

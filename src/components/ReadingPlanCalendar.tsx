@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { UI_TEXT, getLocalizedBookName } from '@/lib/i18n';
 import { PLAN_EXTRA_TEXT } from '@/lib/planNotice';
-import { CompletedDatesMap, getLegacyNoteDates } from '@/lib/qtLocalStore';
+import { CompletedDatesMap } from '@/lib/qtLocalStore';
 import { Language } from '@/types/qt';
 import { ThemeMode } from './ThemeQTClient';
 import { getMaxSelectableDate } from './DatePickerModal';
@@ -92,9 +92,6 @@ export default function ReadingPlanCalendar({
 
   const effectiveCompletedSet = useMemo(() => {
     const set = new Set<string>(Object.keys(completedDates));
-    for (const d of getLegacyNoteDates()) {
-      set.add(d);
-    }
     return set;
   }, [completedDates]);
 
