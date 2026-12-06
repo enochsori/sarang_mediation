@@ -64,6 +64,7 @@ export const UI_TEXT: Record<
     printNoteHeading: string;
     printVerseNoteLabel: string;
     printActionNoteLabel: string;
+    printPrayerNoteLabel: string;
     seasonAdvent: string;
     seasonLent: string;
     opening: {
@@ -98,6 +99,8 @@ export const UI_TEXT: Record<
       versePlaceholder: string;
       actionLabel: string;
       actionPlaceholder: string;
+      prayerLabel: string;
+      prayerPlaceholder: string;
       saveBtn: string;
       savedBtn: string;
       copyBtn: string;
@@ -105,6 +108,7 @@ export const UI_TEXT: Record<
       shareHeader: (date: string) => string;
       shareVerseLabel: string;
       shareActionLabel: string;
+      sharePrayerLabel: string;
       emptyNote: string;
     };
     plan: {
@@ -176,6 +180,7 @@ export const UI_TEXT: Record<
     printNoteHeading: '나의 묵상 기록 & 결단',
     printVerseNoteLabel: '마음에 남는 구절/깨달음:',
     printActionNoteLabel: '순종 결단:',
+    printPrayerNoteLabel: '오늘의 기도:',
     seasonAdvent: '대림절',
     seasonLent: '사순절',
     opening: {
@@ -228,6 +233,8 @@ export const UI_TEXT: Record<
       versePlaceholder: '오늘 본문 중 가장 마음에 와닿은 구절과 주신 마음을 적어보세요.',
       actionLabel: '오늘 나의 구체적 순종 결단',
       actionPlaceholder: '가정과 일터에서 오늘 바로 실천할 한 가지 순종을 적어보세요.',
+      prayerLabel: '오늘의 기도',
+      prayerPlaceholder: '오늘 말씀을 통해 깨달은 것을 마음에 담아 하나님께 드리는 기도를 적어보세요.',
       saveBtn: '내 기기에 저장',
       savedBtn: '저장 완료',
       copyBtn: '나눔용 복사',
@@ -235,6 +242,7 @@ export const UI_TEXT: Record<
       shareHeader: (date) => `[사랑교회 매일묵상 나눔 - ${date}]`,
       shareVerseLabel: '마음에 남는 구절 & 깨달음:',
       shareActionLabel: '오늘 나의 순종 결단:',
+      sharePrayerLabel: '오늘의 기도:',
       emptyNote: '(기록 없음)',
     },
     plan: {
@@ -307,6 +315,7 @@ export const UI_TEXT: Record<
     printNoteHeading: 'My Reflection & Commitment',
     printVerseNoteLabel: 'Verse / Insight:',
     printActionNoteLabel: 'Obedience Step:',
+    printPrayerNoteLabel: 'My Prayer Today:',
     seasonAdvent: 'Advent',
     seasonLent: 'Lent',
     opening: {
@@ -359,6 +368,8 @@ export const UI_TEXT: Record<
       versePlaceholder: 'Write down the verse that touched you most today and what the Lord spoke to your heart.',
       actionLabel: 'Concrete Step of Obedience Today',
       actionPlaceholder: 'Write one step of obedience you will practice at home or work today.',
+      prayerLabel: 'My Prayer Today',
+      prayerPlaceholder: 'Write your prayer to God in response to what you learned from today’s Scripture.',
       saveBtn: 'Save on Device',
       savedBtn: 'Saved',
       copyBtn: 'Copy to Share',
@@ -366,6 +377,7 @@ export const UI_TEXT: Record<
       shareHeader: (date) => `[Sarang Church Daily QT Sharing - ${date}]`,
       shareVerseLabel: 'Meaningful Verse & Insight:',
       shareActionLabel: 'Concrete Step of Obedience Today:',
+      sharePrayerLabel: 'My Prayer Today:',
       emptyNote: '(No entry)',
     },
     plan: {
@@ -443,6 +455,7 @@ export const UI_TEXT: Record<
     printNoteHeading: 'Mes notes & engagements',
     printVerseNoteLabel: 'Verset / Réflexion :',
     printActionNoteLabel: 'Engagement :',
+    printPrayerNoteLabel: 'Ma prière du jour :',
     seasonAdvent: 'Avent',
     seasonLent: 'Carême',
     opening: {
@@ -495,6 +508,8 @@ export const UI_TEXT: Record<
       versePlaceholder: 'Notez le verset qui vous a touché aujourd’hui et ce que le Seigneur place sur votre cœur.',
       actionLabel: 'Engagement concret d’obéissance aujourd’hui',
       actionPlaceholder: 'Écrivez un geste concret d’obéissance à vivre aujourd’hui à la maison ou au travail.',
+      prayerLabel: 'Ma prière du jour',
+      prayerPlaceholder: 'Écrivez votre prière à Dieu en réponse à ce que vous avez découvert dans la Parole du jour.',
       saveBtn: 'Enregistrer',
       savedBtn: 'Enregistré',
       copyBtn: 'Copier pour partager',
@@ -502,6 +517,7 @@ export const UI_TEXT: Record<
       shareHeader: (date) => `[Partage QT Église Sarang - ${date}]`,
       shareVerseLabel: 'Verset marquant & réflexion :',
       shareActionLabel: 'Engagement concret d’obéissance aujourd’hui :',
+      sharePrayerLabel: 'Ma prière du jour :',
       emptyNote: '(Aucune note)',
     },
     plan: {

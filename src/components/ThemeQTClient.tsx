@@ -130,7 +130,7 @@ export default function ThemeQTClient({
   const [printingScope, setPrintingScope] = useState<'week' | 'month' | null>(null);
   const [printItems, setPrintItems] = useState<DailyQT[]>([]);
   const [notesMap, setNotesMap] = useState<
-    Record<string, { verseNote: string; actionNote: string }>
+    Record<string, { verseNote: string; actionNote: string; prayerNote: string }>
   >({});
 
   const menuRef = useRef<HTMLDivElement>(null);
@@ -208,7 +208,7 @@ export default function ThemeQTClient({
       }
     }
 
-    const loadedNotes: Record<string, { verseNote: string; actionNote: string }> = {};
+    const loadedNotes: Record<string, { verseNote: string; actionNote: string; prayerNote: string }> = {};
     mergedItems.forEach((item) => {
       const raw = localStorage.getItem(`qt-note-${item.publish_date}`);
       if (raw) {
@@ -217,6 +217,7 @@ export default function ThemeQTClient({
           loadedNotes[item.publish_date] = {
             verseNote: parsed.verseNote || '',
             actionNote: parsed.actionNote || '',
+            prayerNote: typeof parsed.prayerNote === 'string' ? parsed.prayerNote : '',
           };
         } catch {
           // ignore malformed note
@@ -638,7 +639,7 @@ export default function ThemeQTClient({
       {printItems.length > 0 && (
         <div className="qt-print-sheet bg-white text-stone-900 w-full">
           {printItems.map((item) => {
-            const note = notesMap[item.publish_date] || { verseNote: '', actionNote: '' };
+            const note = notesMap[item.publish_date] || { verseNote: '', actionNote: '', prayerNote: '' };
             const itemBook = getLocalizedBookName(item.book, language);
             return (
               <div key={item.publish_date} className="qt-print-page">
@@ -745,7 +746,7 @@ export default function ThemeQTClient({
                       <h3 className="text-[11px] font-bold text-stone-900">
                         {t.printNoteHeading}
                       </h3>
-                      {note.verseNote || note.actionNote ? (
+                      {note.verseNote || note.actionNote || note.prayerNote ? (
                         <div className="space-y-1 text-[10px] leading-[1.55] text-stone-800">
                           {note.verseNote && (
                             <p className="whitespace-pre-line">
@@ -755,6 +756,11 @@ export default function ThemeQTClient({
                           {note.actionNote && (
                             <p className="whitespace-pre-line">
                               <strong>{t.printActionNoteLabel}</strong> {note.actionNote}
+                            </p>
+                          )}
+                          {note.prayerNote && (
+                            <p className="whitespace-pre-line">
+                              <strong>{t.printPrayerNoteLabel}</strong> {note.prayerNote}
                             </p>
                           )}
                         </div>

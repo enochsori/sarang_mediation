@@ -43,18 +43,21 @@ function NoteEditor({
   language: Language;
 }) {
   const [raw, write] = useLocalStorageValue(`qt-note-${date}`, '');
-  let stored = { verseNote: '', actionNote: '' };
+  let stored = { verseNote: '', actionNote: '', prayerNote: '' };
   try {
     const parsed = JSON.parse(raw || '{}');
     stored = {
       verseNote: typeof parsed?.verseNote === 'string' ? parsed.verseNote : '',
       actionNote: typeof parsed?.actionNote === 'string' ? parsed.actionNote : '',
+      prayerNote: typeof parsed?.prayerNote === 'string' ? parsed.prayerNote : '',
     };
   } catch {
     /* Invalid stored data: show empty fields. */
   }
   const [verseDraft, setVerseNote] = useState<string | null>(null);
   const [actionDraft, setActionNote] = useState<string | null>(null);
+  const [prayerDraft, setPrayerNote] = useState<string | null>(null);
+  const prayerNote = prayerDraft ?? stored.prayerNote;
   const verseNote = verseDraft ?? stored.verseNote;
   const actionNote = actionDraft ?? stored.actionNote;
   const [saved, setSaved] = useState(false);
@@ -63,7 +66,7 @@ function NoteEditor({
   const n = UI_TEXT[language].note;
 
   const handleSave = () => {
-    write(JSON.stringify({ verseNote, actionNote }));
+    write(JSON.stringify({ verseNote, actionNote, prayerNote }));
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
   };
@@ -78,6 +81,9 @@ function NoteEditor({
       '',
       `🌱 ${n.shareActionLabel}`,
       actionNote || n.emptyNote,
+      '',
+      `🙏 ${n.sharePrayerLabel}`,
+      prayerNote || n.emptyNote,
     ].join('\n');
     try {
       await navigator.clipboard.writeText(shareText);
@@ -151,6 +157,29 @@ function NoteEditor({
             value={actionNote}
             onChange={(e) => setActionNote(e.target.value)}
             placeholder={n.actionPlaceholder}
+            className={`w-full rounded-2xl border p-3.5 text-sm focus:outline-none focus:ring-2 transition ${
+              isNight
+                ? 'border-slate-700/80 bg-[#11171D] text-slate-100 placeholder:text-slate-500 focus:bg-[#141C24] focus:ring-[#7CA5C4]/30 focus:border-[#7CA5C4]'
+                : 'border-slate-200 bg-[#F8F9FB] text-slate-800 placeholder:text-slate-400 focus:bg-white focus:ring-[#2B4C65]/20 focus:border-[#2B4C65]'
+            }`}
+          />
+        </div>
+
+        <div>
+          <label
+            htmlFor="qt-prayer-note"
+            className={`block text-xs font-semibold mb-2 ${
+              isNight ? 'text-slate-300' : 'text-slate-700'
+            }`}
+          >
+            {n.prayerLabel}
+          </label>
+          <textarea
+            id="qt-prayer-note"
+            rows={4}
+            value={prayerNote}
+            onChange={(e) => setPrayerNote(e.target.value)}
+            placeholder={n.prayerPlaceholder}
             className={`w-full rounded-2xl border p-3.5 text-sm focus:outline-none focus:ring-2 transition ${
               isNight
                 ? 'border-slate-700/80 bg-[#11171D] text-slate-100 placeholder:text-slate-500 focus:bg-[#141C24] focus:ring-[#7CA5C4]/30 focus:border-[#7CA5C4]'
