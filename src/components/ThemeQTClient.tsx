@@ -117,7 +117,11 @@ export default function ThemeQTClient({
 }: Props) {
   const [storedTheme, setTheme] = useLocalStorageValue('qt-theme-mode', 'day');
   const [storedLang, setLanguage] = useLocalStorageValue('qt-language', 'ko');
-  useEffect(() => { document.documentElement.lang = ['ko', 'en', 'fr'].includes(storedLang) ? storedLang : 'ko'; }, [storedLang]);
+  useEffect(() => {
+    document.documentElement.lang = ['ko', 'en', 'fr'].includes(storedLang)
+      ? storedLang
+      : 'ko';
+  }, [storedLang]);
   const theme: ThemeMode = storedTheme === 'night' ? 'night' : 'day';
   const language: Language = normalizeLanguage(storedLang);
   const t = UI_TEXT[language];
@@ -399,55 +403,80 @@ export default function ThemeQTClient({
           {/* 날짜 내비게이션 바 */}
           <div className="flex items-center justify-between">
             <div
-              className={`qt-mobile-date w-full sm:w-auto flex items-center justify-between sm:justify-start gap-1 rounded-xl px-1.5 py-1 border ${
+              className={`qt-mobile-date h-11 w-full sm:w-auto flex items-center justify-between sm:justify-start gap-2 rounded-xl px-2 border ${
                 isNight
                   ? 'bg-[#28303A] border-[#3A4452]'
                   : 'bg-white border-[#CBD5E1]'
               }`}
             >
-              <Link
-                href={`/?date=${prevDate}`}
-                className={`p-1.5 rounded-lg transition ${
-                  isNight
-                    ? 'hover:bg-[#343E4B] text-[#9AA5B4] hover:text-white'
-                    : 'hover:bg-[#F8FAFC] text-[#64748B] hover:text-[#0F172A]'
-                }`}
-                title={t.prevDay}
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </Link>
-              <span
-                className={`px-3 text-xs font-semibold flex items-center gap-1.5 tabular-nums ${
-                  isNight ? 'text-[#E6E9EE]' : 'text-[#334155]'
-                }`}
-              >
-                <Calendar
-                  className={`w-3.5 h-3.5 ${
-                    isNight ? 'text-[#D4AF37]' : 'text-[#2563EB]'
-                  }`}
-                />
-                {targetDate}
-              </span>
-              {canGoNext ? (
+              <div className="flex items-center gap-1">
                 <Link
-                  href={`/?date=${nextDate}`}
+                  href={`/?date=${prevDate}`}
                   className={`p-1.5 rounded-lg transition ${
                     isNight
                       ? 'hover:bg-[#343E4B] text-[#9AA5B4] hover:text-white'
                       : 'hover:bg-[#F8FAFC] text-[#64748B] hover:text-[#0F172A]'
                   }`}
-                  title={t.nextDay}
+                  title={t.prevDay}
                 >
-                  <ChevronRight className="w-4 h-4" />
+                  <ChevronLeft className="w-4 h-4" />
                 </Link>
-              ) : (
                 <span
-                  className={`p-1.5 cursor-not-allowed ${
-                    isNight ? 'text-[#475262]' : 'text-[#CBD5E1]'
+                  className={`px-2 text-xs font-semibold flex items-center gap-1.5 tabular-nums whitespace-nowrap ${
+                    isNight ? 'text-[#E6E9EE]' : 'text-[#334155]'
                   }`}
                 >
-                  <ChevronRight className="w-4 h-4" />
+                  <Calendar
+                    className={`w-3.5 h-3.5 shrink-0 ${
+                      isNight ? 'text-[#D4AF37]' : 'text-[#2563EB]'
+                    }`}
+                  />
+                  {targetDate}
                 </span>
+                {canGoNext ? (
+                  <Link
+                    href={`/?date=${nextDate}`}
+                    className={`p-1.5 rounded-lg transition ${
+                      isNight
+                        ? 'hover:bg-[#343E4B] text-[#9AA5B4] hover:text-white'
+                        : 'hover:bg-[#F8FAFC] text-[#64748B] hover:text-[#0F172A]'
+                    }`}
+                    title={t.nextDay}
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </Link>
+                ) : (
+                  <span
+                    className={`p-1.5 cursor-not-allowed ${
+                      isNight ? 'text-[#475262]' : 'text-[#CBD5E1]'
+                    }`}
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </span>
+                )}
+              </div>
+
+              {targetDate === todayStr ? (
+                <span
+                  className={`h-7 min-w-[104px] px-3 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1 whitespace-nowrap shrink-0 ${
+                    isNight
+                      ? 'bg-[#323C48] text-[#E6C35C] border border-[#D4AF37]/25'
+                      : 'bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE]'
+                  }`}
+                >
+                  {t.todayBadge}
+                </span>
+              ) : (
+                <Link
+                  href="/"
+                  className={`h-7 min-w-[104px] px-3 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1 whitespace-nowrap shrink-0 transition ${
+                    isNight
+                      ? 'bg-[#323C48] hover:bg-[#3C4755] text-[#E6C35C] border border-[#D4AF37]/30'
+                      : 'bg-[#F8FAFC] hover:bg-[#EFF6FF] text-[#2563EB] border border-[#CBD5E1]'
+                  }`}
+                >
+                  {t.goTodayBtn}
+                </Link>
               )}
             </div>
           </div>

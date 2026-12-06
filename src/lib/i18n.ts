@@ -18,6 +18,8 @@ export const UI_TEXT: Record<
     brandTitle: string;
     prevDay: string;
     nextDay: string;
+    todayBadge: string;
+    backToToday: string;
     printBtn: string;
     printHeader: string;
     printWeekTitle: string;
@@ -128,6 +130,8 @@ export const UI_TEXT: Record<
     brandTitle: '사랑교회 매일 말씀 묵상',
     prevDay: '이전 날',
     nextDay: '다음 날',
+    todayBadge: '오늘',
+    backToToday: '오늘로 돌아가기',
     printBtn: '인쇄',
     printHeader: '책자 미리 인쇄 (Letter 가로 2단)',
     printWeekTitle: '이번 주 묵상 인쇄 (7일치)',
@@ -257,6 +261,8 @@ export const UI_TEXT: Record<
     brandTitle: 'Sarang Church Daily QT',
     prevDay: 'Previous day',
     nextDay: 'Next day',
+    todayBadge: 'Today',
+    backToToday: 'Back to Today',
     printBtn: 'Print',
     printHeader: 'Booklet Print (Letter Landscape 2-Col)',
     printWeekTitle: 'Print This Week (7 Days)',
@@ -391,6 +397,8 @@ export const UI_TEXT: Record<
     brandTitle: 'Méditation Quotidienne (QT)',
     prevDay: 'Jour précédent',
     nextDay: 'Jour suivant',
+    todayBadge: 'Aujourd’hui',
+    backToToday: 'Retour à aujourd’hui',
     printBtn: 'Imprimer',
     printHeader: 'Impression livret (Lettre paysage 2 col.)',
     printWeekTitle: 'Imprimer cette semaine (7 jours)',
