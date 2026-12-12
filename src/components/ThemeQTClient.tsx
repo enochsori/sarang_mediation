@@ -1,10 +1,9 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { useLocalStorageValue } from '@/hooks/useLocalStorageValue';
 import Link from 'next/link';
-import { supabase } from '@/lib/supabase';
-import { DailyQT, Language, MeditationTranslation } from '@/types/qt';
+import { DailyQT, Language } from '@/types/qt';
 import {
   LANGUAGES,
   UI_TEXT,
@@ -22,8 +21,6 @@ import {
   ExternalLink,
   Sun,
   Moon,
-  Printer,
-  Loader2,
   Sparkles,
 } from 'lucide-react';
 
@@ -82,29 +79,6 @@ function getSeasonBadge(publishDateStr: string, language: Language): SeasonBadge
   return null;
 }
 
-function getWeekRange(dateStr: string) {
-  const [y, m, d] = dateStr.split('-').map(Number);
-  const current = new Date(Date.UTC(y, m - 1, d));
-  const dayOfWeek = current.getUTCDay();
-  const sunday = new Date(Date.UTC(y, m - 1, d - dayOfWeek));
-  const saturday = new Date(Date.UTC(y, m - 1, d - dayOfWeek + 6));
-  return {
-    start: sunday.toISOString().split('T')[0],
-    end: saturday.toISOString().split('T')[0],
-  };
-}
-
-function getMonthRange(dateStr: string) {
-  const [y, m] = dateStr.split('-').map(Number);
-  const mm = String(m).padStart(2, '0');
-  const lastDay = new Date(y, m, 0).getDate();
-  const dd = String(lastDay).padStart(2, '0');
-  return {
-    start: [y, mm, '01'].join('-'),
-    end: [y, mm, dd].join('-'),
-  };
-}
-
 export default function ThemeQTClient({
   qt,
   targetDate,
@@ -126,117 +100,12 @@ export default function ThemeQTClient({
   const language: Language = normalizeLanguage(storedLang);
   const t = UI_TEXT[language];
 
-  const [printMenuOpen, setPrintMenuOpen] = useState(false);
-  const [printingScope, setPrintingScope] = useState<'week' | 'month' | null>(null);
-  const [printItems, setPrintItems] = useState<DailyQT[]>([]);
-  const [notesMap, setNotesMap] = useState<
-    Record<string, { verseNote: string; actionNote: string; prayerNote: string }>
-  >({});
-
-  const menuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handleOutside = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setPrintMenuOpen(false);
-      }
-    };
-    if (printMenuOpen) {
-      document.addEventListener('mousedown', handleOutside);
-    }
-    return () => document.removeEventListener('mousedown', handleOutside);
-  }, [printMenuOpen]);
-
   const toggleTheme = () => {
     const nextTheme: ThemeMode = theme === 'day' ? 'night' : 'day';
     setTheme(nextTheme);
   };
 
-  const handleBatchPrint = async (scope: 'week' | 'month') => {
-    setPrintMenuOpen(false);
-    setPrintingScope(scope);
-
-    const range = scope === 'week' ? getWeekRange(targetDate) : getMonthRange(targetDate);
-
-    const { data, error } = await supabase
-      .from('meditations')
-      .select('*')
-      .gte('publish_date', range.start)
-      .lte('publish_date', range.end)
-      .order('publish_date', { ascending: true })
-      .returns<DailyQT[]>();
-
-    if (error || !data || data.length === 0) {
-      setPrintingScope(null);
-      alert(
-        scope === 'week'
-          ? t.noWeekData(range.start, range.end)
-          : t.noMonthData(range.start.slice(0, 7))
-      );
-      return;
-    }
-
-    let mergedItems = data;
-    if (language !== 'ko') {
-      const ids = data.map((d) => d.id);
-      const { data: trRows } = await supabase
-        .from('meditation_translations')
-        .select(
-          'id, meditation_id, language, title, praise_song, commentary, question_god, question_apply, prayer, theologian_quote, status'
-        )
-        .in('meditation_id', ids)
-        .eq('language', language)
-        .eq('status', 'published')
-        .returns<MeditationTranslation[]>();
-
-      if (trRows && trRows.length > 0) {
-        const byMedId = new Map(trRows.map((r) => [String(r.meditation_id), r]));
-        mergedItems = data.map((item) => {
-          const tr = byMedId.get(String(item.id));
-          if (!tr) return item;
-          return {
-            ...item,
-            title: tr.title || item.title,
-            praise_song: tr.praise_song ?? item.praise_song,
-            commentary: tr.commentary || item.commentary,
-            question_god: tr.question_god || item.question_god,
-            question_apply: tr.question_apply || item.question_apply,
-            prayer: tr.prayer || item.prayer,
-            theologian_quote: tr.theologian_quote ?? item.theologian_quote,
-          };
-        });
-      }
-    }
-
-    const loadedNotes: Record<string, { verseNote: string; actionNote: string; prayerNote: string }> = {};
-    mergedItems.forEach((item) => {
-      const raw = localStorage.getItem(`qt-note-${item.publish_date}`);
-      if (raw) {
-        try {
-          const parsed = JSON.parse(raw);
-          loadedNotes[item.publish_date] = {
-            verseNote: parsed.verseNote || '',
-            actionNote: parsed.actionNote || '',
-            prayerNote: typeof parsed.prayerNote === 'string' ? parsed.prayerNote : '',
-          };
-        } catch {
-          // ignore malformed note
-        }
-      }
-    });
-
-    setNotesMap(loadedNotes);
-    setPrintItems(mergedItems);
-    setPrintingScope(null);
-
-    setTimeout(() => {
-      window.print();
-    }, 150);
-  };
-
   const isNight = theme === 'night';
-  const weekRange = getWeekRange(targetDate);
-  const monthLabel = targetDate.slice(0, 7);
   const seasonBadge = getSeasonBadge(targetDate, language);
 
   const activeTranslation = qt?.translations?.[language];
@@ -246,7 +115,6 @@ export default function ThemeQTClient({
 
   return (
     <>
-      {/* 화면용 UI (인쇄 시 숨김) */}
       <div
         className={`qt-screen-only qt-mobile-shell min-h-screen pb-24 transition-colors duration-200 ${
           isNight
@@ -324,78 +192,6 @@ export default function ThemeQTClient({
                 )}
               </button>
 
-              {/* 주간 / 월간 일괄 프린트 메뉴 (데스크톱) */}
-              <div className="relative hidden md:block" ref={menuRef}>
-                <button
-                  type="button"
-                  disabled={printingScope !== null}
-                  onClick={() => setPrintMenuOpen((prev) => !prev)}
-                  aria-label={t.printBtn}
-                  title={t.printBtn}
-                  className={`h-9 flex items-center gap-1 px-2.5 rounded-lg border text-xs font-semibold transition cursor-pointer ${
-                    isNight
-                      ? 'bg-[#28303A] hover:bg-[#323C48] border-[#3A4452] text-[#E6E9EE]'
-                      : 'bg-white hover:bg-[#F8FAFC] border-[#CBD5E1] text-[#334155]'
-                  }`}
-                >
-                  {printingScope ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    <Printer className="w-3.5 h-3.5" />
-                  )}
-                  <span>{t.printBtn}</span>
-                </button>
-
-                {printMenuOpen && (
-                  <div
-                    className={`absolute right-0 mt-2 w-60 rounded-xl border p-1.5 shadow-lg z-20 ${
-                      isNight
-                        ? 'bg-[#28303A] border-[#3E4958] text-[#E6E9EE]'
-                        : 'bg-white border-[#E2E5E9] text-[#1E293B]'
-                    }`}
-                  >
-                    <p
-                      className={`px-3 py-1.5 text-[10px] font-bold tracking-wider uppercase ${
-                        isNight ? 'text-[#9AA5B4]' : 'text-[#64748B]'
-                      }`}
-                    >
-                      {t.printHeader}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => handleBatchPrint('week')}
-                      className={`w-full text-left px-3 py-2.5 rounded-lg text-xs transition cursor-pointer flex flex-col gap-0.5 ${
-                        isNight ? 'hover:bg-[#343E4B]' : 'hover:bg-[#F1F5F9]'
-                      }`}
-                    >
-                      <span className="font-bold">{t.printWeekTitle}</span>
-                      <span
-                        className={`text-[10.5px] tabular-nums ${
-                          isNight ? 'text-[#9AA5B4]' : 'text-[#64748B]'
-                        }`}
-                      >
-                        {weekRange.start} ~ {weekRange.end}
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleBatchPrint('month')}
-                      className={`w-full text-left px-3 py-2.5 rounded-lg text-xs transition cursor-pointer flex flex-col gap-0.5 ${
-                        isNight ? 'hover:bg-[#343E4B]' : 'hover:bg-[#F1F5F9]'
-                      }`}
-                    >
-                      <span className="font-bold">{t.printMonthTitle}</span>
-                      <span
-                        className={`text-[10.5px] tabular-nums ${
-                          isNight ? 'text-[#9AA5B4]' : 'text-[#64748B]'
-                        }`}
-                      >
-                        {monthLabel} {t.printMonthSub}
-                      </span>
-                    </button>
-                  </div>
-                )}
-              </div>
             </div>
           </div>
         </header>
@@ -635,149 +431,6 @@ export default function ThemeQTClient({
         </main>
       </div>
 
-      {/* 프린트 전용 레터(Letter) 2단 책자 시트 (항상 Day 모드 고정) */}
-      {printItems.length > 0 && (
-        <div className="qt-print-sheet bg-white text-stone-900 w-full">
-          {printItems.map((item) => {
-            const note = notesMap[item.publish_date] || { verseNote: '', actionNote: '', prayerNote: '' };
-            const itemBook = getLocalizedBookName(item.book, language);
-            return (
-              <div key={item.publish_date} className="qt-print-page">
-                <div className="border-b border-stone-800 pb-2 mb-3.5 flex items-baseline justify-between">
-                  <div className="flex items-baseline gap-2.5">
-                    <span className="text-[10px] font-bold tracking-[0.2em] uppercase text-stone-500">
-                      SARANG CHURCH QT BOOKLET
-                    </span>
-                    <span className="text-sm font-bold text-stone-900">
-                      {t.printBookletTitle}
-                    </span>
-                  </div>
-                  <span className="text-xs font-semibold text-stone-600 tabular-nums">
-                    {item.publish_date} · {itemBook} {item.chapter_range}
-                  </span>
-                </div>
-
-                <div className="qt-print-spread">
-                  <div className="qt-print-col space-y-3 pr-1">
-                    <div className="border-l-2 border-stone-700 pl-2.5 py-0.5 bg-stone-50">
-                      <p className="text-[10.5px] font-semibold text-stone-800">
-                        <strong className="font-extrabold text-stone-950 mr-1">
-                          {t.meditationLabel}
-                        </strong>
-                        <span className="text-stone-500 mr-1">-</span>
-                        {t.identityTagline}
-                      </p>
-                    </div>
-
-                    <div>
-                      <h2 className="text-[14.5px] font-bold leading-snug text-stone-950">
-                        {item.title}
-                      </h2>
-                      {item.praise_song && (
-                        <p className="text-[10px] text-stone-600 mt-1">
-                          {t.todaysPraise}: {item.praise_song}
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="border-t border-stone-200 pt-2.5">
-                      <div className="flex items-center justify-between mb-1.5">
-                        <h3 className="text-[11px] font-bold text-stone-900">
-                          {t.printScriptureHeading} ({itemBook} {item.chapter_range})
-                        </h3>
-                        <span className="text-[9.5px] text-stone-400">개역한글</span>
-                      </div>
-                      <div className="text-[10.5px] leading-[1.65] text-stone-800 whitespace-pre-line font-serif">
-                        {item.scripture_text}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="qt-print-col space-y-3 pl-1">
-                    <div>
-                      <h3 className="text-[11px] font-bold text-stone-900 mb-1">
-                        {t.intoTheWord}
-                      </h3>
-                      <div className="text-[10px] leading-[1.62] text-stone-700 whitespace-pre-line">
-                        {item.commentary}
-                      </div>
-                    </div>
-
-                    {item.theologian_quote && (
-                      <div className="border-t border-stone-200 pt-1.5">
-                        <p className="text-[9.5px] italic text-stone-700 font-serif">
-                          {item.theologian_quote}
-                        </p>
-                      </div>
-                    )}
-
-                    <div className="border-t border-stone-200 pt-2 space-y-1.5">
-                      <h3 className="text-[11px] font-bold text-stone-900">
-                        {t.printGuideHeading}
-                      </h3>
-                      <div className="space-y-0.5">
-                        <p className="text-[10px] font-bold text-stone-800">
-                          {t.printQ1}
-                        </p>
-                        <p className="text-[10px] leading-[1.55] text-stone-700 whitespace-pre-line">
-                          {item.question_god}
-                        </p>
-                      </div>
-                      <div className="space-y-0.5">
-                        <p className="text-[10px] font-bold text-stone-800">
-                          {t.printQ2}
-                        </p>
-                        <p className="text-[10px] leading-[1.55] text-stone-700 whitespace-pre-line">
-                          {item.question_apply}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="border-t border-stone-200 pt-2">
-                      <h3 className="text-[11px] font-bold text-stone-900 mb-1">
-                        {t.printPrayerHeading}
-                      </h3>
-                      <p className="text-[10px] leading-[1.6] text-stone-800 font-serif">
-                        &ldquo;{item.prayer}&rdquo;
-                      </p>
-                    </div>
-
-                    <div className="border-t border-stone-300 pt-2 space-y-1">
-                      <h3 className="text-[11px] font-bold text-stone-900">
-                        {t.printNoteHeading}
-                      </h3>
-                      {note.verseNote || note.actionNote || note.prayerNote ? (
-                        <div className="space-y-1 text-[10px] leading-[1.55] text-stone-800">
-                          {note.verseNote && (
-                            <p className="whitespace-pre-line">
-                              <strong>{t.printVerseNoteLabel}</strong> {note.verseNote}
-                            </p>
-                          )}
-                          {note.actionNote && (
-                            <p className="whitespace-pre-line">
-                              <strong>{t.printActionNoteLabel}</strong> {note.actionNote}
-                            </p>
-                          )}
-                          {note.prayerNote && (
-                            <p className="whitespace-pre-line">
-                              <strong>{t.printPrayerNoteLabel}</strong> {note.prayerNote}
-                            </p>
-                          )}
-                        </div>
-                      ) : (
-                        <div className="space-y-2 pt-0.5">
-                          <div className="border-b border-dotted border-stone-400 h-3.5" />
-                          <div className="border-b border-dotted border-stone-400 h-3.5" />
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
     </>
   );
 }
