@@ -1,6 +1,6 @@
 import { ImageResponse } from 'next/og';
 
-export const alt = '사랑교회 매일 말씀 묵상 (Sarang QT)';
+export const alt = '사랑교회 말씀묵상 (Sarang QT)';
 export const size = {
   width: 1200,
   height: 630,
@@ -45,7 +45,7 @@ export default function OpenGraphImage() {
               letterSpacing: '-0.02em',
             }}
           >
-            사랑교회 매일 말씀 묵상
+            사랑교회 말씀묵상
           </div>
           <div
             style={{
