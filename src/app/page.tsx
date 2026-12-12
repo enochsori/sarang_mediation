@@ -1,8 +1,9 @@
 import { isValidDate } from "@/lib/date-policy";
-import { getMaxSelectableDate } from "@/lib/date-policy";
+import { isAdmin } from "@/lib/admin-auth";
+import { qtDb, maxDate } from "@/lib/qt-server";
 import { Suspense } from 'react';
 import { connection } from 'next/server';
-import { supabase } from '@/lib/supabase';
+
 import { DailyQT, Language, MeditationTranslation } from '@/types/qt';
 import { PlanItem } from '@/components/ReadingPlanCalendar';
 import ThemeQTClient from '@/components/ThemeQTClient';
@@ -47,7 +48,9 @@ async function QTContent({
   await connection();
   const params = await searchParams;
   const todayStr = getTodayDateString();
-  const maxDateStr = getMaxSelectableDate(todayStr);
+  const admin = await isAdmin();
+  const supabase = qtDb(admin);
+  const maxDateStr = await maxDate(admin, todayStr);
 
   const requestedDate = params.date && isValidYMD(params.date) ? params.date : null;
   const targetDate =
@@ -107,6 +110,8 @@ async function QTContent({
 
   return (
     <ThemeQTClient
+      admin={admin}
+      maxDateStr={maxDateStr}
       qt={qt}
       targetDate={targetDate}
       todayStr={todayStr}

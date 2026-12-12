@@ -2,13 +2,11 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { supabase } from '@/lib/supabase';
 import { UI_TEXT, getLocalizedBookName } from '@/lib/i18n';
 import { PLAN_EXTRA_TEXT } from '@/lib/planNotice';
 import { CompletedDatesMap } from '@/lib/qtLocalStore';
 import { Language } from '@/types/qt';
 import { ThemeMode } from './ThemeQTClient';
-import { getMaxSelectableDate } from './DatePickerModal';
 import {
   ChevronLeft,
   ChevronRight,
@@ -27,6 +25,8 @@ export interface PlanItem {
 interface Props {
   targetDate: string;
   todayStr: string;
+  maxDateStr: string;
+  admin: boolean;
   initialPlans: PlanItem[];
   completedDates?: CompletedDatesMap;
   onSelectComplete?: () => void;
@@ -61,6 +61,8 @@ const CALENDAR_PROGRESS_LABELS: Record<
 export default function ReadingPlanCalendar({
   targetDate,
   todayStr,
+  maxDateStr,
+  admin,
   initialPlans,
   completedDates = {},
   onSelectComplete,
@@ -72,7 +74,7 @@ export default function ReadingPlanCalendar({
   const p = UI_TEXT[language].plan;
   const extra = PLAN_EXTRA_TEXT[language];
   const progressLabels = CALENDAR_PROGRESS_LABELS[language];
-  const maxDateStr = getMaxSelectableDate(todayStr);
+
 
   const [initYear, initMonth] = targetDate.split('-').map(Number);
   const [viewYear, setViewYear] = useState(initYear);
@@ -103,12 +105,17 @@ export default function ReadingPlanCalendar({
 
     let isMounted = true;
 
-    supabase
-      .from('meditations')
-      .select('publish_date, book, chapter_range')
-      .gte('publish_date', startDate)
-      .lte('publish_date', endDate)
-      .then(({ data, error }) => {
+    fetch(`/api/reading-plan?start=${startDate}&end=${endDate}`, { cache: 'no-store' })
+      .then(async (response): Promise<{ data?: PlanItem[]; error?: { message: string } }> => {
+        if (!response.ok) throw new Error('Reading plan unavailable');
+        return { data: await response.json() };
+      })
+      .catch(() => ({ error: { message: 'Reading plan unavailable' } }))
+      .then((result) => {
+        const { data, error } = result as {
+          data?: PlanItem[];
+          error?: { message: string };
+        };
         if (!isMounted) return;
         if (error) {
           setLoadError(true);
@@ -116,7 +123,7 @@ export default function ReadingPlanCalendar({
         }
         if (data) {
           const map: Record<string, PlanItem> = {};
-          data.forEach((item) => {
+          data.forEach((item: PlanItem) => {
             map[item.publish_date] = item;
           });
           setLoadError(false);
@@ -128,10 +135,10 @@ export default function ReadingPlanCalendar({
     return () => {
       isMounted = false;
     };
-  }, [viewYear, viewMonth, retry]);
+  }, [viewYear, viewMonth, retry, admin]);
 
   const canGoNextMonth =
-    viewYear < PLAN_END_YEAR ||
+    admin || viewYear < PLAN_END_YEAR ||
     (viewYear === PLAN_END_YEAR && viewMonth < PLAN_END_MONTH);
 
   const handlePrevMonth = () => {

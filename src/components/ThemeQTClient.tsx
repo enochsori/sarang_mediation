@@ -30,6 +30,8 @@ interface Props {
   qt: DailyQT | null;
   targetDate: string;
   todayStr: string;
+  maxDateStr: string;
+  admin: boolean;
   prevDate: string;
   nextDate: string;
   canGoNext: boolean;
@@ -83,6 +85,8 @@ export default function ThemeQTClient({
   qt,
   targetDate,
   todayStr,
+  maxDateStr,
+  admin,
   prevDate,
   nextDate,
   canGoNext,
@@ -197,6 +201,7 @@ export default function ThemeQTClient({
         </header>
 
         <main className="qt-mobile-main max-w-2xl mx-auto px-4 sm:px-5 pt-5 sm:pt-6 space-y-5">
+            {admin && <a href="/admin" className="block rounded-lg bg-amber-100 p-2 text-center text-xs font-semibold text-amber-900">관리자 검수 모드 · 로그아웃</a>}
           {/* 날짜 내비게이션 바 */}
           <div className="flex items-center justify-between">
             <div
@@ -424,6 +429,8 @@ export default function ThemeQTClient({
             qt={qt}
             targetDate={targetDate}
             todayStr={todayStr}
+            maxDateStr={maxDateStr}
+            admin={admin}
             initialPlans={initialPlans}
             theme={theme}
             language={language}

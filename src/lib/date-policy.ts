@@ -4,6 +4,6 @@ export function isValidDate(value: string): boolean {
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 export function getMaxSelectableDate(today: string): string {
-  const preview = process.env.NEXT_PUBLIC_QT_PREVIEW_UNTIL ?? '';
-  return isValidDate(preview) && preview > today ? preview : today;
+  const [year, month] = today.split('-').map(Number);
+  return `${today.slice(0, 7)}-${String(new Date(Date.UTC(year, month, 0)).getUTCDate()).padStart(2, '0')}`;
 }

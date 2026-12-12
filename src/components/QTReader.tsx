@@ -39,6 +39,8 @@ interface Props {
   qt: DailyQT | null;
   targetDate: string;
   todayStr: string;
+  maxDateStr: string;
+  admin: boolean;
   initialPlans: PlanItem[];
   theme?: ThemeMode;
   language?: Language;
@@ -489,6 +491,8 @@ export default function QTReader({
   qt,
   targetDate,
   todayStr,
+  maxDateStr,
+  admin,
   initialPlans,
   theme = 'day',
   language = 'ko',
@@ -618,6 +622,8 @@ export default function QTReader({
         <ReadingPlanCalendar
           targetDate={targetDate}
           todayStr={todayStr}
+            maxDateStr={maxDateStr}
+            admin={admin}
           initialPlans={initialPlans}
           completedDates={completedMap}
           onSelectComplete={() => changeTab('prayer')}
