@@ -138,7 +138,7 @@ export const UI_TEXT: Record<
 > = {
   ko: {
     brandSub: 'Sarang Church Daily',
-    brandTitle: '사랑교회 매일 말씀 묵상',
+    brandTitle: '사랑교회 말씀묵상',
     prevDay: '이전 날',
     nextDay: '다음 날',
     todayBadge: '오늘',
@@ -228,9 +228,9 @@ export const UI_TEXT: Record<
     },
     guide: {
       heading: '묵상과 나눔 가이드',
-      hint: '질문을 눌러 묵상 포인트 보기',
-      q1: 'Q1. 하나님은 어떤 분이신가요?',
-      q2: 'Q2. 나에게 주시는 교훈과 적용은 무엇인가요?',
+      hint: '제목을 눌러 묵상 포인트 보기',
+      q1: '하나님 알아가기',
+      q2: '삶에 적용하기',
     },
     note: {
       heading: '나의 묵상 기록 & 결단',
@@ -370,9 +370,9 @@ export const UI_TEXT: Record<
     },
     guide: {
       heading: 'Reflection & Sharing Guide',
-      hint: 'Tap a question to reveal reflection prompts',
-      q1: 'Q1. Who is God in this passage?',
-      q2: 'Q2. What lesson and application is God giving me?',
+      hint: 'Tap a heading to reveal reflection prompts',
+      q1: 'Knowing God',
+      q2: 'Applying the Word',
     },
     note: {
       heading: 'My Reflection & Commitment',
@@ -517,9 +517,9 @@ export const UI_TEXT: Record<
     },
     guide: {
       heading: 'Guide de méditation et de partage',
-      hint: 'Appuyez sur une question pour voir les pistes',
-      q1: 'Q1. Qui est Dieu dans ce passage ?',
-      q2: 'Q2. Quel enseignement et quelle application Dieu me donne-t-il ?',
+      hint: 'Appuyez sur un titre pour voir les pistes',
+      q1: 'Connaître Dieu',
+      q2: 'Mettre la Parole en pratique',
     },
     note: {
       heading: 'Mes notes & engagements',

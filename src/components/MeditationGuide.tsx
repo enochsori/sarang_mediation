@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -13,6 +14,81 @@ interface Props {
   language?: Language;
 }
 
+/**
+ * 기존 묵상 데이터와 새로운 질문·답변 형식을 모두 지원.
+ *
+ * 기존: 일반 텍스트
+ * 신규: Q. 맞춤 질문?\n답변 길잡이
+ */
+function parseGuideContent(content: string) {
+  const normalized = (content ?? '')
+    .replace(/\r\n?/g, '\n')
+    .trim();
+
+  const lines = normalized.split('\n');
+  const firstLine = lines[0]?.trim() ?? '';
+  const remaining = lines.slice(1).join('\n').trim();
+
+  const hasQuestion =
+    /^Q[.:：]\s*/i.test(firstLine) &&
+    remaining.length > 0;
+
+  if (hasQuestion) {
+    return {
+      question: firstLine,
+      answer: remaining,
+    };
+  }
+
+  return {
+    question: null,
+    answer: normalized,
+  };
+}
+
+interface GuideContentProps {
+  content: string;
+  isNight: boolean;
+  accent: 'gold' | 'blue';
+}
+
+function GuideContent({
+  content,
+  isNight,
+  accent,
+}: GuideContentProps) {
+  const { question, answer } = parseGuideContent(content);
+
+  const questionColor =
+    accent === 'gold'
+      ? isNight
+        ? 'text-[#C5A67C]'
+        : 'text-[#8C6D4F]'
+      : isNight
+        ? 'text-[#9CC0DC]'
+        : 'text-[#2B4C65]';
+
+  return (
+    <div className="space-y-3">
+      {question && (
+        <p
+          className={`text-sm qt-desktop-body font-semibold leading-relaxed whitespace-pre-line ${questionColor}`}
+        >
+          {question}
+        </p>
+      )}
+
+      <p
+        className={`text-sm qt-desktop-body leading-relaxed whitespace-pre-line ${
+          isNight ? 'text-slate-200' : 'text-slate-800'
+        }`}
+      >
+        {answer}
+      </p>
+    </div>
+  );
+}
+
 export default function MeditationGuide({
   questionGod,
   questionApply,
@@ -21,6 +97,7 @@ export default function MeditationGuide({
 }: Props) {
   const [openQ1, setOpenQ1] = useState(false);
   const [openQ2, setOpenQ2] = useState(false);
+
   const isNight = theme === 'night';
   const g = UI_TEXT[language].guide;
 
@@ -39,10 +116,13 @@ export default function MeditationGuide({
           }`}
         >
           <MessageCircleQuestion
-            className={`w-4 h-4 shrink-0 ${isNight ? 'text-[#7CA5C4]' : 'text-[#2B4C65]'}`}
+            className={`w-4 h-4 shrink-0 ${
+              isNight ? 'text-[#7CA5C4]' : 'text-[#2B4C65]'
+            }`}
           />
           {g.heading}
         </h3>
+
         <span
           className={`text-[11px] md:text-xs text-right ${
             isNight ? 'text-slate-400' : 'text-slate-600'
@@ -52,9 +132,12 @@ export default function MeditationGuide({
         </span>
       </div>
 
+      {/* Q1 — 하나님에 대한 묵상 */}
       <div
         className={`rounded-2xl border overflow-hidden transition ${
-          isNight ? 'bg-[#11171D] border-slate-800' : 'bg-[#F6F5F2] border-[#E6E2D8]'
+          isNight
+            ? 'bg-[#11171D] border-slate-800'
+            : 'bg-[#F6F5F2] border-[#E6E2D8]'
         }`}
       >
         <button
@@ -62,7 +145,9 @@ export default function MeditationGuide({
           onClick={() => setOpenQ1(!openQ1)}
           aria-expanded={openQ1}
           className={`qt-mobile-question w-full p-5 flex items-center justify-between gap-3 text-left cursor-pointer transition ${
-            isNight ? 'hover:bg-[#172029]' : 'hover:bg-[#EFECE6]/70'
+            isNight
+              ? 'hover:bg-[#172029]'
+              : 'hover:bg-[#EFECE6]/70'
           }`}
         >
           <span
@@ -72,6 +157,7 @@ export default function MeditationGuide({
           >
             {g.q1}
           </span>
+
           <ChevronDown
             className={`w-4 h-4 shrink-0 transition-transform duration-200 ${
               isNight ? 'text-[#C5A67C]' : 'text-[#8C6D4F]'
@@ -82,23 +168,26 @@ export default function MeditationGuide({
         {openQ1 && (
           <div
             className={`px-5 pb-5 pt-3 border-t ${
-              isNight ? 'border-slate-800/80' : 'border-[#E6E2D8]/80'
+              isNight
+                ? 'border-slate-800/80'
+                : 'border-[#E6E2D8]/80'
             }`}
           >
-            <p
-              className={`text-sm qt-desktop-body leading-relaxed whitespace-pre-line ${
-                isNight ? 'text-slate-200' : 'text-slate-800'
-              }`}
-            >
-              {questionGod}
-            </p>
+            <GuideContent
+              content={questionGod}
+              isNight={isNight}
+              accent="gold"
+            />
           </div>
         )}
       </div>
 
+      {/* Q2 — 삶에 대한 적용 */}
       <div
         className={`rounded-2xl border overflow-hidden transition ${
-          isNight ? 'bg-[#11171D] border-slate-800' : 'bg-[#F2F6F9] border-[#2B4C65]/15'
+          isNight
+            ? 'bg-[#11171D] border-slate-800'
+            : 'bg-[#F2F6F9] border-[#2B4C65]/15'
         }`}
       >
         <button
@@ -106,7 +195,9 @@ export default function MeditationGuide({
           onClick={() => setOpenQ2(!openQ2)}
           aria-expanded={openQ2}
           className={`qt-mobile-question w-full p-5 flex items-center justify-between gap-3 text-left cursor-pointer transition ${
-            isNight ? 'hover:bg-[#172029]' : 'hover:bg-[#E7EFF5]/70'
+            isNight
+              ? 'hover:bg-[#172029]'
+              : 'hover:bg-[#E7EFF5]/70'
           }`}
         >
           <span
@@ -116,6 +207,7 @@ export default function MeditationGuide({
           >
             {g.q2}
           </span>
+
           <ChevronDown
             className={`w-4 h-4 shrink-0 transition-transform duration-200 ${
               isNight ? 'text-[#9CC0DC]' : 'text-[#2B4C65]'
@@ -126,16 +218,16 @@ export default function MeditationGuide({
         {openQ2 && (
           <div
             className={`px-5 pb-5 pt-3 border-t ${
-              isNight ? 'border-slate-800/80' : 'border-[#2B4C65]/10'
+              isNight
+                ? 'border-slate-800/80'
+                : 'border-[#2B4C65]/10'
             }`}
           >
-            <p
-              className={`text-sm qt-desktop-body leading-relaxed whitespace-pre-line ${
-                isNight ? 'text-slate-200' : 'text-slate-800'
-              }`}
-            >
-              {questionApply}
-            </p>
+            <GuideContent
+              content={questionApply}
+              isNight={isNight}
+              accent="blue"
+            />
           </div>
         )}
       </div>
