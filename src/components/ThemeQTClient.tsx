@@ -12,6 +12,7 @@ import {
 } from '@/lib/i18n';
 import { PlanItem } from '@/components/ReadingPlanCalendar';
 import QTReader from '@/components/QTReader';
+import PWAInstallBanner from '@/components/PWAInstallBanner';
 import {
   BookOpen,
   Music,
@@ -126,6 +127,10 @@ export default function ThemeQTClient({
             : 'bg-[#F3F4F6] text-[#1E293B] selection:bg-[#2563EB] selection:text-white'
         }`}
       >
+
+        {/* 모바일 앱 설치 안내 */}
+        <PWAInstallBanner language={language} isNight={isNight} />
+
         {/* 상단 헤더 */}
         <header
           className={`sticky top-0 z-10 backdrop-blur-md border-b transition-colors duration-200 ${
