@@ -159,3 +159,10 @@ body {
   line-height: 1.4;
   letter-spacing: -0.025em;
 }
+
+/* Account controls: preserve the existing brand on narrow screens. */
+@media screen and (max-width: 380px) {
+  .qt-mobile-shell .qt-mobile-header { grid-template-columns: minmax(0,1fr) !important; gap: 5px !important; }
+  .qt-mobile-header > .qt-brand { grid-column: 1 !important; }
+  .qt-mobile-header-actions { grid-column: 1 !important; }
+}
