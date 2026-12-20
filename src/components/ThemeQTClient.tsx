@@ -12,6 +12,7 @@ import {
 } from '@/lib/i18n';
 import { PlanItem } from '@/components/ReadingPlanCalendar';
 import QTReader from '@/components/QTReader';
+import AccountMenu from '@/components/AccountMenu';
 import PWAInstallBanner from '@/components/PWAInstallBanner';
 import {
   BookOpen,
@@ -133,7 +134,7 @@ export default function ThemeQTClient({
 
         {/* 상단 헤더 */}
         <header
-          className={`sticky top-0 z-10 backdrop-blur-md border-b transition-colors duration-200 ${
+          className={`sticky top-0 z-40 backdrop-blur-md border-b transition-colors duration-200 ${
             isNight
               ? 'bg-[#1A1F26]/90 border-[#323B46]'
               : 'bg-white/90 border-[#E2E5E9]'
@@ -200,6 +201,7 @@ export default function ThemeQTClient({
                   </>
                 )}
               </button>
+              <AccountMenu language={language} isNight={isNight} />
 
             </div>
           </div>

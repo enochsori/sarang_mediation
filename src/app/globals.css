@@ -166,3 +166,19 @@ body {
   .qt-mobile-header > .qt-brand { grid-column: 1 !important; }
   .qt-mobile-header-actions { grid-column: 1 !important; }
 }
+
+/* Interactive cursor */
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]),
+a[href],
+select:not(:disabled),
+summary {
+  cursor: pointer;
+}
+
+/* Disabled controls */
+button:disabled,
+select:disabled,
+[role="button"][aria-disabled="true"] {
+  cursor: not-allowed;
+}
