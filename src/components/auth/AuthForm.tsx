@@ -37,6 +37,6 @@ export default function AuthForm({ signup = false }: { signup?: boolean }) {
       {signup&&<label className="block text-sm font-semibold">{t.confirm}<input className={`${input} mt-2`} type={show?'text':'password'} autoComplete="new-password" required value={confirm} onChange={e=>setConfirm(e.target.value)}/></label>}
       {error&&<p role="alert" className={`rounded-lg p-3 text-sm ${n?'bg-red-950 text-red-200':'bg-red-50 text-red-700'}`}>{t[error]}</p>}
       <button type="submit" disabled={busy} className={primary}>{busy&&<Loader2 size={18} className="animate-spin"/>}{busy?t.busy:signup?t.signup:t.login}</button>
-    </form><div className="mt-6 border-t border-current/15 pt-5 text-center text-sm">{signup?t.existing:t.newUser}{' '}<Link href={signup?'/login':'/signup'} className={`font-semibold ${link}`}>{signup?t.login:t.signup}</Link></div>
+    </form>{!signup&&<Link href="/forgot-password" className={`mt-4 block text-center text-sm font-semibold ${link}`}>{t.forgot}</Link>}<div className="mt-6 border-t border-current/15 pt-5 text-center text-sm">{signup?t.existing:t.newUser}{' '}<Link href={signup?'/login':'/signup'} className={`font-semibold ${link}`}>{signup?t.login:t.signup}</Link></div>
   </>}</AuthLayout>;
 }

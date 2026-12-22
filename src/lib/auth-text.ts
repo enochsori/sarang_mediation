@@ -28,7 +28,15 @@ export const AUTH_TEXT = {
     "guest": "로그인 없이 말씀 읽기",
     "passwordHint": "15자 이상의 고유한 비밀번호를 권장합니다.",
     "checking": "로그인 상태 확인 중",
-    "callbackError": "인증 링크를 처리하지 못했습니다. 다시 로그인해 주세요."
+    "callbackError": "인증 링크를 처리하지 못했습니다. 다시 로그인해 주세요.",
+    "forgot": "비밀번호를 잊으셨나요?",
+    "forgotIntro": "가입한 이메일을 입력해 주세요.",
+    "sendReset": "재설정 이메일 보내기",
+    "resetSent": "등록된 계정이라면 재설정 이메일을 받게 됩니다.",
+    "resetTitle": "새 비밀번호 설정",
+    "changePassword": "비밀번호 변경",
+    "resetDone": "비밀번호가 변경되었습니다. 다시 로그인해 주세요.",
+    "resetInvalid": "링크가 만료되었거나 유효하지 않습니다. 새 링크를 요청해 주세요."
   },
   "en": {
     "login": "Sign in",
@@ -59,7 +67,15 @@ export const AUTH_TEXT = {
     "guest": "Read without signing in",
     "passwordHint": "Use a unique password of 15 or more characters.",
     "checking": "Checking sign-in status",
-    "callbackError": "Unable to process the confirmation link. Please sign in again."
+    "callbackError": "Unable to process the confirmation link. Please sign in again.",
+    "forgot": "Forgot password?",
+    "forgotIntro": "Enter your account email.",
+    "sendReset": "Send reset email",
+    "resetSent": "If an account exists, you will receive a reset email.",
+    "resetTitle": "Set a new password",
+    "changePassword": "Change password",
+    "resetDone": "Password changed. Please sign in again.",
+    "resetInvalid": "This link is invalid or expired. Request a new link."
   },
   "fr": {
     "login": "Connexion",
@@ -90,6 +106,14 @@ export const AUTH_TEXT = {
     "guest": "Lire sans se connecter",
     "passwordHint": "Utilisez un mot de passe unique de 15 caractères ou plus.",
     "checking": "Vérification de la connexion",
-    "callbackError": "Lien de confirmation non traité. Veuillez vous reconnecter."
+    "callbackError": "Lien de confirmation non traité. Veuillez vous reconnecter.",
+    "forgot": "Mot de passe oublié ?",
+    "forgotIntro": "Saisissez le courriel de votre compte.",
+    "sendReset": "Envoyer le lien",
+    "resetSent": "Si un compte existe, vous recevrez un courriel de réinitialisation.",
+    "resetTitle": "Nouveau mot de passe",
+    "changePassword": "Modifier le mot de passe",
+    "resetDone": "Mot de passe modifié. Veuillez vous reconnecter.",
+    "resetInvalid": "Ce lien est invalide ou expiré. Demandez un nouveau lien."
   }
 } as const;
