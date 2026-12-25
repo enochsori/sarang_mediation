@@ -1,5 +1,12 @@
 export const AUTH_TEXT = {
   "ko": {
+    "recoveryConfirmTitle": "비밀번호 재설정 확인",
+    "recoveryConfirmIntro": "본인이 요청한 재설정 링크가 맞다면 아래 버튼을 눌러주세요. 링크에 해당하는 계정의 새 비밀번호를 설정할 수 있습니다.",
+    "recoveryContinue": "재설정 계속하기",
+    "requestNewLink": "새 링크 요청하기",
+    "resetDoneLocal": "비밀번호는 변경되었습니다. 다만 모든 기기의 로그아웃을 확인하지 못했습니다. 다시 로그인해 주세요.",
+    "resendReset": "재설정 이메일 다시 보내기",
+    "resendWait": "초 후 다시 보낼 수 있습니다.",
     "login": "로그인",
     "signup": "회원가입",
     "logout": "로그아웃",
@@ -39,6 +46,13 @@ export const AUTH_TEXT = {
     "resetInvalid": "링크가 만료되었거나 유효하지 않습니다. 새 링크를 요청해 주세요."
   },
   "en": {
+    "recoveryConfirmTitle": "Confirm password reset",
+    "recoveryConfirmIntro": "If you requested this password reset, select Continue to set a new password for the account linked to this email.",
+    "recoveryContinue": "Continue",
+    "requestNewLink": "Request a new link",
+    "resetDoneLocal": "Your password was changed, but sign-out on all devices could not be confirmed. Please sign in again.",
+    "resendReset": "Resend reset email",
+    "resendWait": "s before you can resend.",
     "login": "Sign in",
     "signup": "Sign up",
     "logout": "Sign out",
@@ -78,6 +92,13 @@ export const AUTH_TEXT = {
     "resetInvalid": "This link is invalid or expired. Request a new link."
   },
   "fr": {
+    "recoveryConfirmTitle": "Confirmer la réinitialisation",
+    "recoveryConfirmIntro": "Si vous avez demandé cette réinitialisation, continuez pour définir un nouveau mot de passe pour le compte associé à ce courriel.",
+    "recoveryContinue": "Continuer",
+    "requestNewLink": "Demander un nouveau lien",
+    "resetDoneLocal": "Votre mot de passe a été modifié, mais la déconnexion de tous les appareils n’a pas pu être confirmée. Veuillez vous reconnecter.",
+    "resendReset": "Renvoyer le courriel",
+    "resendWait": "s avant le prochain envoi.",
     "login": "Connexion",
     "signup": "Inscription",
     "logout": "Déconnexion",

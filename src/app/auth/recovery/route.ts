@@ -1,66 +1,46 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@/lib/supabase/server';
 import {
-  issueRecovery,
-  recoveryCookie,
+  isRecoveryToken,
+  issuePendingRecovery,
+  pendingRecoveryCookie,
+  recoveryCookieOptions,
 } from '@/lib/recovery-ticket';
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
-  const code = url.searchParams.get('code');
+  const tokenHash = url.searchParams.get('token_hash');
 
-  const fail = NextResponse.redirect(
-    new URL('/forgot-password?error=recovery', url.origin)
-  );
+  const failure = () => {
+    const response = NextResponse.redirect(
+      new URL('/forgot-password?error=recovery', url.origin),
+      303
+    );
+    response.headers.set('Cache-Control', 'private, no-store');
+    response.headers.set('Referrer-Policy', 'no-referrer');
+    return response;
+  };
 
-  // 기존 재설정 쿠키 삭제
-  fail.cookies.delete(recoveryCookie);
-
-  if (!code) {
-    return fail;
+  // The GET request never consumes the email link or creates a session.
+  // Old PKCE recovery URLs are not accepted by this endpoint.
+  if (!isRecoveryToken(tokenHash) || url.searchParams.has('code')) {
+    return failure();
   }
 
-  const client = await createClient();
+  try {
+    const { challenge, ticket } = issuePendingRecovery(tokenHash);
+    const next = new URL('/auth/recovery/confirm', url.origin);
+    next.searchParams.set('challenge', challenge);
 
-  // 인증 코드 검증 및 세션 생성
-  const { data, error } =
-    await client.auth.exchangeCodeForSession(code);
-
-  if (error || !data.user || !data.session) {
-    return fail;
+    const response = NextResponse.redirect(next, 303);
+    response.headers.set('Cache-Control', 'private, no-store');
+    response.headers.set('Referrer-Policy', 'no-referrer');
+    response.cookies.set(
+      pendingRecoveryCookie,
+      ticket,
+      recoveryCookieOptions(url.protocol === 'https:')
+    );
+    return response;
+  } catch {
+    return failure();
   }
-
-  // 인증 세션 검증
-  const { data: verified, error: claimsError } =
-    await client.auth.getClaims();
-
-  const session = verified?.claims?.session_id;
-
-  if (
-    claimsError ||
-    typeof session !== 'string' ||
-    verified?.claims?.sub !== data.user.id
-  ) {
-    return fail;
-  }
-
-  // 비밀번호 재설정 페이지로 이동
-  const response = NextResponse.redirect(
-    new URL('/reset-password', url.origin)
-  );
-
-  // 서명된 비밀번호 재설정 쿠키 생성
-  response.cookies.set(
-    recoveryCookie,
-    issueRecovery(data.user.id, session),
-    {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: url.protocol === 'https:',
-      path: '/',
-      maxAge: 600,
-    }
-  );
-
-  return response;
 }

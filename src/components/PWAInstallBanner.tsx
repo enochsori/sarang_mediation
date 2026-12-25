@@ -1,7 +1,6 @@
-
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import {
   BookOpen,
   Download,
@@ -95,14 +94,88 @@ const translations = {
   },
 };
 
+// Read browser-owned state through a hydration-safe external store.
+// "other" also means that the banner should remain hidden.
+function getPlatformSnapshot(): Platform {
+  if (typeof window === "undefined") return "other";
+
+  const browser = window.navigator;
+  const ua = browser.userAgent;
+
+  const isIOS =
+    /iPhone|iPad|iPod/i.test(ua) ||
+    (browser.platform === "MacIntel" &&
+      browser.maxTouchPoints > 1);
+
+  const isAndroid = /Android/i.test(ua);
+
+  const isStandalone =
+    window.matchMedia("(display-mode: standalone)").matches ||
+    window.matchMedia("(display-mode: fullscreen)").matches ||
+    (browser as Navigator & { standalone?: boolean }).standalone === true;
+
+  if (isStandalone || (!isIOS && !isAndroid)) {
+    return "other";
+  }
+
+  try {
+    const saved = window.localStorage.getItem(STORAGE_KEY);
+
+    if (
+      saved &&
+      Date.now() - Number(saved) < DISMISS_DURATION
+    ) {
+      return "other";
+    }
+  } catch {
+    // Continue if localStorage is unavailable.
+  }
+
+  return isIOS ? "ios" : "android";
+}
+
+function getServerPlatformSnapshot(): Platform {
+  return "other";
+}
+
+function subscribeToPlatform(onStoreChange: () => void) {
+  const mediaQueries = [
+    window.matchMedia("(display-mode: standalone)"),
+    window.matchMedia("(display-mode: fullscreen)"),
+  ];
+
+  for (const query of mediaQueries) {
+    query.addEventListener("change", onStoreChange);
+  }
+
+  window.addEventListener("storage", onStoreChange);
+  window.addEventListener("focus", onStoreChange);
+  window.addEventListener("pageshow", onStoreChange);
+  document.addEventListener("visibilitychange", onStoreChange);
+
+  return () => {
+    for (const query of mediaQueries) {
+      query.removeEventListener("change", onStoreChange);
+    }
+
+    window.removeEventListener("storage", onStoreChange);
+    window.removeEventListener("focus", onStoreChange);
+    window.removeEventListener("pageshow", onStoreChange);
+    document.removeEventListener("visibilitychange", onStoreChange);
+  };
+}
+
 export default function PWAInstallBanner({
   language = "ko",
   isNight = false,
 }: Props) {
-  const [platform, setPlatform] =
-    useState<Platform>("other");
+  const platform = useSyncExternalStore(
+    subscribeToPlatform,
+    getPlatformSnapshot,
+    getServerPlatformSnapshot
+  );
 
-  const [visible, setVisible] = useState(false);
+  const [hidden, setHidden] = useState(false);
   const [expanded, setExpanded] = useState(false);
 
   const [installPrompt, setInstallPrompt] =
@@ -110,57 +183,11 @@ export default function PWAInstallBanner({
 
   const t = translations[language] ?? translations.ko;
 
-  // Detect mobile platform and installation status.
+  // Subscribe to installation events; update React only in event handlers.
   useEffect(() => {
-    if (typeof window === "undefined") return;
-
-    const browser = window.navigator;
-    const ua = browser.userAgent;
-
-    const isIOS =
-      /iPhone|iPad|iPod/i.test(ua) ||
-      (browser.platform === "MacIntel" &&
-        browser.maxTouchPoints > 1);
-
-    const isAndroid = /Android/i.test(ua);
-
-    const isStandalone =
-      window.matchMedia("(display-mode: standalone)").matches ||
-      window.matchMedia("(display-mode: fullscreen)").matches ||
-      (
-        browser as Navigator & {
-          standalone?: boolean;
-        }
-      ).standalone === true;
-
-    // Hide on desktop and installed apps.
-    if (isStandalone || (!isIOS && !isAndroid)) {
-      setVisible(false);
-      return;
-    }
-
-    setPlatform(isIOS ? "ios" : "android");
-
-    // Check dismissal history.
-    let dismissed = false;
-
-    try {
-      const saved =
-        window.localStorage.getItem(STORAGE_KEY);
-
-      if (saved) {
-        dismissed =
-          Date.now() - Number(saved) < DISMISS_DURATION;
-      }
-    } catch {
-      // Continue if localStorage is unavailable.
-    }
-
-    setVisible(!dismissed);
-
     // Capture native Android installation prompt.
     const handleBeforeInstallPrompt = (event: Event) => {
-      if (!isAndroid) return;
+      if (!/Android/i.test(window.navigator.userAgent)) return;
 
       event.preventDefault();
 
@@ -171,7 +198,7 @@ export default function PWAInstallBanner({
 
     // Hide banner after successful installation.
     const handleAppInstalled = () => {
-      setVisible(false);
+      setHidden(true);
       setInstallPrompt(null);
       setExpanded(false);
     };
@@ -201,7 +228,7 @@ export default function PWAInstallBanner({
 
   // Dismiss banner for seven days.
   const handleDismiss = () => {
-    setVisible(false);
+    setHidden(true);
     setExpanded(false);
 
     try {
@@ -227,7 +254,7 @@ export default function PWAInstallBanner({
       const choice = await installPrompt.userChoice;
 
       if (choice.outcome === "accepted") {
-        setVisible(false);
+        setHidden(true);
         setExpanded(false);
       }
     } catch {
@@ -237,7 +264,7 @@ export default function PWAInstallBanner({
     }
   };
 
-  if (!visible) return null;
+  if (platform === "other" || hidden) return null;
 
   const canInstall =
     platform === "android" && installPrompt !== null;
