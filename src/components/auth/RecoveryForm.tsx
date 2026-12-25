@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { Eye, EyeOff, Loader2, MailCheck } from 'lucide-react';
 import AuthLayout, { useAuthAppearance } from './AuthLayout';
@@ -28,10 +28,23 @@ export default function RecoveryForm({
   const [error, setError] = useState<keyof typeof t | null>(null);
   const [resendUntil, setResendUntil] = useState(0);
   const [seconds, setSeconds] = useState(0);
+  const visit = useRef(0);
 
   const input = `h-12 w-full rounded-xl border px-3 text-base outline-none focus:ring-2 ${n ? 'bg-[#1A1F26] border-[#3A4452] focus:ring-[#D4AF37]' : 'bg-white border-[#CBD5E1] focus:ring-[#2563EB]'}`;
   const primary = `flex h-12 w-full items-center justify-center gap-2 rounded-xl font-bold disabled:opacity-50 ${n ? 'bg-[#D4AF37] text-[#1A1F26]' : 'bg-[#1E3A5F] text-white'}`;
   const alert = `rounded-lg p-3 text-sm ${n ? 'bg-red-950 text-red-200' : 'bg-red-50 text-red-700'}`;
+
+  // Next.js Cache Components hides routes with Activity instead of unmounting.
+  // Clear transient recovery UI on navigation, but retain the resend cooldown.
+  useLayoutEffect(() => {
+    if (reset) return;
+    return () => {
+      visit.current += 1;
+      setEmail('');
+      setDone(false);
+      setError(null);
+    };
+  }, [reset]);
 
   useEffect(() => {
     if (!resendUntil) return;
@@ -49,7 +62,8 @@ export default function RecoveryForm({
   }
 
   async function sendEmail() {
-    if (busy || Date.now() < resendUntil) return;
+    if (busy || !email.trim() || Date.now() < resendUntil) return;
+    const requestVisit = visit.current;
     setError(null);
     setBusy(true);
     try {
@@ -59,19 +73,19 @@ export default function RecoveryForm({
       if (sendError) {
         if (sendError.status === 429 || sendError.code === 'over_email_send_rate_limit') {
           startCooldown();
-          setError('rate');
+          if (requestVisit === visit.current) setError('rate');
           return;
         }
         // Do not reveal whether the address has an account.
         if (sendError.status !== 400 && sendError.status !== 404) {
-          setError('retry');
+          if (requestVisit === visit.current) setError('retry');
           return;
         }
       }
       startCooldown();
-      setDone(true);
+      if (requestVisit === visit.current) setDone(true);
     } catch {
-      setError('retry');
+      if (requestVisit === visit.current) setError('retry');
     } finally {
       setBusy(false);
     }
@@ -127,6 +141,18 @@ export default function RecoveryForm({
                 className={`flex h-12 w-full items-center justify-center rounded-xl border border-current font-bold disabled:opacity-50 ${n ? 'text-[#E6E9EE]' : 'text-[#1E3A5F]'}`}
               >
                 {busy ? t.busy : resendLabel}
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setEmail('');
+                  setDone(false);
+                  setError(null);
+                }}
+                className="w-full rounded-xl px-3 py-2 text-sm font-semibold underline underline-offset-4 cursor-pointer disabled:opacity-50"
+              >
+                {t.useAnotherEmail}
               </button>
             </>
           )}

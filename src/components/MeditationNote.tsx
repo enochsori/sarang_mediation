@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
+import { canToggleQTCompletion } from '@/lib/date-policy';
 import { useQTRecords } from './QTRecordsProvider';
 import { QTNoteConflict } from '@/lib/qtCloudStore';
 import type { QTNotePayload } from '@/lib/qtLocalStore';
@@ -8,6 +9,19 @@ import { UI_TEXT } from '@/lib/i18n';
 import { Language } from '@/types/qt';
 import { ThemeMode } from './ThemeQTClient';
 import { PenLine, Check, Copy, CheckCircle2, BookOpen, CalendarDays } from 'lucide-react';
+
+// Keep a PWA left open overnight up to date. The boolean snapshot only changes
+// at the Montreal date boundary, and focus/visibility also refresh it.
+function subscribeToCompletionDay(onChange: () => void) {
+  const timer = window.setInterval(onChange, 1000);
+  window.addEventListener('focus', onChange);
+  document.addEventListener('visibilitychange', onChange);
+  return () => {
+    window.clearInterval(timer);
+    window.removeEventListener('focus', onChange);
+    document.removeEventListener('visibilitychange', onChange);
+  };
+}
 
 interface Props {
   date: string;
@@ -60,6 +74,11 @@ function NoteEditor({
   onViewPlan: () => void;
 }) {
   const records = useQTRecords();
+  const canComplete = useSyncExternalStore(
+    subscribeToCompletionDay,
+    () => canToggleQTCompletion(date),
+    () => false,
+  );
   const [draft, setDraft] = useState<{ payload: QTNotePayload; revision: number | null } | null>(null);
   const { verseNote, actionNote, prayerNote } = draft?.payload ?? records.note;
   const [saved, setSaved] = useState(false);
@@ -103,6 +122,11 @@ function NoteEditor({
   const errorLabel = isCloud ? cloudText.error : n.storageError;
 
   const blocked = !records.ready || records.busy || saving;
+  const completionDateHint = {
+    ko: '묵상 완료 및 완료 취소는 당일에만 가능합니다.',
+    en: 'You can mark or undo completion only on the scheduled day.',
+    fr: 'La validation et son annulation sont possibles uniquement le jour prévu.',
+  }[language];
   const conflictText = {
     ko: {
       message: '다른 기기에서 이 날짜의 기록이 변경되었습니다. 작성 중인 내용은 유지했습니다. 복사하거나, 원하는 기록을 선택해 주세요.',
@@ -159,10 +183,11 @@ function NoteEditor({
   };
 
   const handleComplete = async () => {
-    if (blocked || conflict) return;
+    if (blocked || conflict || !canToggleQTCompletion(date)) return;
     setSaving(true);
     try {
       if (!completed && draft && !(await saveDraft())) return;
+      if (!canToggleQTCompletion(date)) return;
       await onToggleComplete();
       setStorageError(false);
     } catch {
@@ -348,10 +373,10 @@ function NoteEditor({
     <section className={`flex flex-col items-center gap-3 px-3 py-5 text-center ${isNight ? 'text-slate-100' : 'text-slate-900'}`}>
       {completed ? <CheckCircle2 className="w-8 h-8 text-emerald-500" /> : <BookOpen className={`w-8 h-8 ${isNight ? 'text-[#9CC0DC]' : 'text-[#2B4C65]'}`} />}
       <h2 className="text-base font-bold">{completed ? n.completionDone : n.completionHeading}</h2>
-      <p className={`text-xs ${isNight ? 'text-slate-400' : 'text-slate-600'}`}>{n.completionHint}</p>
+      <p className={`text-xs ${isNight ? 'text-slate-400' : 'text-slate-600'}`}>{canComplete ? n.completionHint : completionDateHint}</p>
       {storageError && <p role="alert" className="text-sm text-red-500">{errorLabel}</p>}
-      <button type="button" aria-pressed={completed} onClick={handleComplete} disabled={blocked || conflict} className={`w-full rounded-xl py-3 px-4 font-semibold text-sm inline-flex items-center justify-center gap-2 border transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${completed ? (isNight ? 'bg-emerald-950/60 text-emerald-300 border-emerald-500/40' : 'bg-emerald-50 text-emerald-800 border-emerald-300') : (isNight ? 'bg-[#9CC0DC] text-[#0F1419] border-transparent' : 'bg-[#2B4C65] text-white border-transparent')}`}>
-        <CheckCircle2 className="w-4 h-4" aria-hidden="true" />{completed ? n.completionUndo : n.completionButton}
+      <button type="button" aria-pressed={completed} onClick={handleComplete} disabled={blocked || conflict || !canComplete} className={`w-full rounded-xl py-3 px-4 font-semibold text-sm inline-flex items-center justify-center gap-2 border transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${completed ? (isNight ? 'bg-emerald-950/60 text-emerald-300 border-emerald-500/40' : 'bg-emerald-50 text-emerald-800 border-emerald-300') : (isNight ? 'bg-[#9CC0DC] text-[#0F1419] border-transparent' : 'bg-[#2B4C65] text-white border-transparent')}`}>
+        <CheckCircle2 className="w-4 h-4" aria-hidden="true" />{completed ? (canComplete ? n.completionUndo : n.completionDone) : n.completionButton}
       </button>
       {completed && <button type="button" onClick={onViewPlan} className="inline-flex items-center gap-2 text-xs font-semibold underline cursor-pointer"><CalendarDays className="w-4 h-4" aria-hidden="true" />{n.completionPlan}</button>}
     </section>

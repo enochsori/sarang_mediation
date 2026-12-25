@@ -14,6 +14,7 @@ import {
   saveCloudMarks, saveCloudNote, QTNoteConflict, type CloudRecords,
 } from '@/lib/qtCloudStore';
 import type { Language } from '@/types/qt';
+import { canToggleQTCompletion } from '@/lib/date-policy';
 
 type Records = {
   mode: 'checking' | 'guest' | 'cloud';
@@ -114,6 +115,7 @@ function GuestRecords({ date, language, isNight, children }: ProviderProps) {
     completions, underlines, note, noteRevision: null,
     saveNote: async payload => { writeNote(JSON.stringify(payload)); },
     toggleComplete: async target => {
+      if (!canToggleQTCompletion(target)) throw new Error('Completion is only available today');
       const next = parseCompletedDates(localStorage.getItem(COMPLETED_DATES_STORAGE_KEY) || '');
       if (next[target]) delete next[target];
       else next[target] = { completedAt: new Date().toISOString(), source: 'manual' };
@@ -252,16 +254,19 @@ function CloudRecordsView({ userId, date, language, isNight, children }: Provide
       const row = await saveCloudNote(userId, date, payload, expected);
       return previous => ({ ...previous, note: readNotePayload(row.payload), noteRevision: row.revision });
     }),
-    toggleComplete: target => mutate(async () => {
-      const payload = data?.completions[target] ? null : { completedAt: new Date().toISOString(), source: 'manual' as const };
-      await saveCloudMarks(userId, [{ record_key: 'completion:' + target, payload }]);
-      return previous => {
-        const completions = { ...previous.completions };
-        if (payload) completions[target] = payload;
-        else delete completions[target];
-        return { ...previous, completions };
-      };
-    }),
+    toggleComplete: async target => {
+      if (!canToggleQTCompletion(target)) throw new Error('Completion is only available today');
+      await mutate(async () => {
+        const payload = data?.completions[target] ? null : { completedAt: new Date().toISOString(), source: 'manual' as const };
+        await saveCloudMarks(userId, [{ record_key: 'completion:' + target, payload }]);
+        return previous => {
+          const completions = { ...previous.completions };
+          if (payload) completions[target] = payload;
+          else delete completions[target];
+          return { ...previous, completions };
+        };
+      });
+    },
     toggleUnderline: verse => mutate(async () => {
       const payload = data?.underlines[verse] ? null : { color: 'gold' as const, updatedAt: new Date().toISOString() };
       await saveCloudMarks(userId, [{ record_key: 'underline:' + verse, payload }]);
