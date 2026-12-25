@@ -1,7 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { useLocalStorageValue } from '@/hooks/useLocalStorageValue';
+import { useQTRecords } from './QTRecordsProvider';
+import { QTNoteConflict } from '@/lib/qtCloudStore';
+import type { QTNotePayload } from '@/lib/qtLocalStore';
 import { UI_TEXT } from '@/lib/i18n';
 import { Language } from '@/types/qt';
 import { ThemeMode } from './ThemeQTClient';
@@ -13,7 +15,7 @@ interface Props {
   theme?: ThemeMode;
   language?: Language;
   completed: boolean;
-  onToggleComplete: () => void;
+  onToggleComplete: () => Promise<void>;
   onViewPlan: () => void;
 }
 
@@ -54,57 +56,118 @@ function NoteEditor({
   theme: ThemeMode;
   language: Language;
   completed: boolean;
-  onToggleComplete: () => void;
+  onToggleComplete: () => Promise<void>;
   onViewPlan: () => void;
 }) {
-  const [raw, write] = useLocalStorageValue(`qt-note-${date}`, '');
-  let stored = { verseNote: '', actionNote: '', prayerNote: '' };
-  try {
-    const parsed = JSON.parse(raw || '{}');
-    stored = {
-      verseNote: typeof parsed?.verseNote === 'string' ? parsed.verseNote : '',
-      actionNote: typeof parsed?.actionNote === 'string' ? parsed.actionNote : '',
-      prayerNote: typeof parsed?.prayerNote === 'string' ? parsed.prayerNote : '',
-    };
-  } catch {
-    /* Invalid stored data: show empty fields. */
-  }
-  const [verseDraft, setVerseNote] = useState<string | null>(null);
-  const [actionDraft, setActionNote] = useState<string | null>(null);
-  const [prayerDraft, setPrayerNote] = useState<string | null>(null);
-  const prayerNote = prayerDraft ?? stored.prayerNote;
-  const verseNote = verseDraft ?? stored.verseNote;
-  const actionNote = actionDraft ?? stored.actionNote;
+  const records = useQTRecords();
+  const [draft, setDraft] = useState<{ payload: QTNotePayload; revision: number | null } | null>(null);
+  const { verseNote, actionNote, prayerNote } = draft?.payload ?? records.note;
   const [saved, setSaved] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [storageError, setStorageError] = useState(false);
+  const [conflict, setConflict] = useState(false);
   const isNight = theme === 'night';
   const n = UI_TEXT[language].note;
+  const cloudText = {
+    ko: {
+      description: '작성하신 내용은 내 계정에 저장되며, 다른 기기에서도 확인하고 소그룹에 나눌 수 있습니다.',
+      save: '내 계정에 저장',
+      saved: '계정에 저장 완료',
+      error: '계정에 저장하지 못했습니다. 연결을 확인하고 다시 시도해 주세요.',
+      checking: '계정 확인 중…',
+      saving: '저장 중…',
+    },
+    en: {
+      description: 'Your notes are saved to your account. Access them on other devices or copy them to share with your small group.',
+      save: 'Save to Account',
+      saved: 'Saved to Account',
+      error: 'Could not save to your account. Check your connection and try again.',
+      checking: 'Checking account…',
+      saving: 'Saving…',
+    },
+    fr: {
+      description: 'Vos notes sont enregistrées dans votre compte. Retrouvez-les sur vos autres appareils ou copiez-les pour les partager.',
+      save: 'Enregistrer dans mon compte',
+      saved: 'Enregistré dans mon compte',
+      error: 'Impossible d’enregistrer dans votre compte. Vérifiez votre connexion et réessayez.',
+      checking: 'Vérification du compte…',
+      saving: 'Enregistrement…',
+    },
+  }[language];
+  const isCloud = records.mode === 'cloud';
+  const isChecking = records.mode === 'checking';
+  const noteDescription = isChecking ? cloudText.checking : isCloud ? cloudText.description : n.description;
+  const saveLabel = isChecking ? cloudText.checking : isCloud ? cloudText.save : language === 'fr' ? 'Enregistrer sur cet appareil' : n.saveBtn;
+  const savedLabel = isCloud ? cloudText.saved : n.savedBtn;
+  const errorLabel = isCloud ? cloudText.error : n.storageError;
 
-  const [storageError, setStorageError] = useState(false);
-  const handleSave = () => {
+  const blocked = !records.ready || records.busy || saving;
+  const conflictText = {
+    ko: {
+      message: '다른 기기에서 이 날짜의 기록이 변경되었습니다. 작성 중인 내용은 유지했습니다. 복사하거나, 원하는 기록을 선택해 주세요.',
+      latest: '최신 기록 사용',
+      overwrite: '내 작성 내용으로 저장',
+    },
+    en: {
+      message: 'This note changed on another device. Your draft is still here. Copy it or choose which version to keep.',
+      latest: 'Use latest note',
+      overwrite: 'Keep my draft',
+    },
+    fr: {
+      message: 'Cette note a été modifiée sur un autre appareil. Votre brouillon est intact. Copiez-le ou choisissez une version.',
+      latest: 'Utiliser la note récente',
+      overwrite: 'Conserver mon brouillon',
+    },
+  }[language];
+
+  const edit = (field: keyof QTNotePayload, value: string) => {
+    setSaved(false);
+    setDraft(previous => ({
+      payload: { ...(previous?.payload ?? records.note), [field]: value },
+      revision: previous ? previous.revision : records.noteRevision,
+    }));
+  };
+
+  const saveDraft = async (overwrite = false) => {
+    setSaved(false);
+    const payload = draft?.payload ?? records.note;
+    const expected = overwrite ? records.noteRevision : draft ? draft.revision : records.noteRevision;
     try {
-      write(JSON.stringify({ verseNote, actionNote, prayerNote }));
-      setVerseNote(null);
-      setActionNote(null);
-      setPrayerNote(null);
+      await records.saveNote(payload, expected);
+      setDraft(null);
       setStorageError(false);
+      setConflict(false);
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
       return true;
-    } catch {
-      setStorageError(true);
+    } catch (error) {
+      if (error instanceof QTNoteConflict) {
+        setDraft(previous => previous ?? { payload, revision: expected });
+        setConflict(true);
+        setStorageError(false);
+      } else setStorageError(true);
       return false;
     }
   };
 
-  const handleComplete = () => {
-    if (!completed && (verseDraft !== null || actionDraft !== null || prayerDraft !== null) && !handleSave()) return;
+  const handleSave = async (overwrite = false) => {
+    if (blocked) return;
+    setSaving(true);
+    try { await saveDraft(overwrite); }
+    finally { setSaving(false); }
+  };
+
+  const handleComplete = async () => {
+    if (blocked || conflict) return;
+    setSaving(true);
     try {
-      onToggleComplete();
+      if (!completed && draft && !(await saveDraft())) return;
+      await onToggleComplete();
       setStorageError(false);
     } catch {
       setStorageError(true);
-    }
+    } finally { setSaving(false); }
   };
 
   const handleCopy = async () => {
@@ -162,7 +225,7 @@ function NoteEditor({
       <p
         className={`text-xs mb-5 ${isNight ? 'text-slate-400' : 'text-slate-500'}`}
       >
-        {n.description}
+        {noteDescription}
       </p>
 
       <div className="space-y-4">
@@ -177,7 +240,8 @@ function NoteEditor({
           <textarea
             rows={3}
             value={verseNote}
-            onChange={(e) => setVerseNote(e.target.value)}
+            onChange={(e) => edit('verseNote', e.target.value)}
+            disabled={blocked}
             placeholder={n.versePlaceholder}
             className={`w-full rounded-2xl border p-3.5 text-sm focus:outline-none focus:ring-2 transition ${
               isNight
@@ -198,7 +262,8 @@ function NoteEditor({
           <textarea
             rows={2}
             value={actionNote}
-            onChange={(e) => setActionNote(e.target.value)}
+            onChange={(e) => edit('actionNote', e.target.value)}
+            disabled={blocked}
             placeholder={n.actionPlaceholder}
             className={`w-full rounded-2xl border p-3.5 text-sm focus:outline-none focus:ring-2 transition ${
               isNight
@@ -221,7 +286,8 @@ function NoteEditor({
             id="qt-prayer-note"
             rows={4}
             value={prayerNote}
-            onChange={(e) => setPrayerNote(e.target.value)}
+            onChange={(e) => edit('prayerNote', e.target.value)}
+            disabled={blocked}
             placeholder={n.prayerPlaceholder}
             className={`w-full rounded-2xl border p-3.5 text-sm focus:outline-none focus:ring-2 transition ${
               isNight
@@ -231,23 +297,34 @@ function NoteEditor({
           />
         </div>
 
+        {conflict && (
+          <div role="alert" className="space-y-2 rounded-xl border border-amber-500/50 p-3 text-xs">
+            <p>{conflictText.message}</p>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" disabled={blocked} onClick={() => { setDraft(null); setConflict(false); setStorageError(false); }} className="rounded-lg border border-current/30 px-3 py-2 font-semibold cursor-pointer">{conflictText.latest}</button>
+              <button type="button" disabled={blocked} onClick={() => void handleSave(true)} className="rounded-lg border border-current/30 px-3 py-2 font-semibold cursor-pointer">{conflictText.overwrite}</button>
+            </div>
+          </div>
+        )}
         <div className="flex gap-2.5 pt-2">
           <button
             type="button"
-            onClick={handleSave}
-            className={`flex-1 flex items-center justify-center gap-1.5 font-bold py-3 px-4 rounded-2xl text-xs tracking-wide transition cursor-pointer ${
+            onClick={() => void handleSave()}
+            disabled={blocked || conflict}
+            className={`flex-1 flex items-center justify-center gap-1.5 font-bold py-3 px-4 rounded-2xl text-xs tracking-wide transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
               isNight
                 ? 'bg-[#9CC0DC] hover:bg-[#B2D0E8] text-[#0F1419]'
                 : 'bg-[#2B4C65] hover:bg-[#1E374B] text-white'
             }`}
           >
             {saved ? <Check className="w-4 h-4" /> : null}
-            {saved ? n.savedBtn : n.saveBtn}
+            {saving ? cloudText.saving : saved ? savedLabel : saveLabel}
           </button>
 
           <button
             type="button"
             onClick={handleCopy}
+            disabled={!records.ready && !draft}
             className={`flex items-center justify-center gap-1.5 font-medium py-3 px-4 rounded-2xl text-xs tracking-wide border transition cursor-pointer ${
               isNight
                 ? 'bg-[#1E2A36] hover:bg-[#263544] text-slate-200 border-slate-700/80'
@@ -272,8 +349,8 @@ function NoteEditor({
       {completed ? <CheckCircle2 className="w-8 h-8 text-emerald-500" /> : <BookOpen className={`w-8 h-8 ${isNight ? 'text-[#9CC0DC]' : 'text-[#2B4C65]'}`} />}
       <h2 className="text-base font-bold">{completed ? n.completionDone : n.completionHeading}</h2>
       <p className={`text-xs ${isNight ? 'text-slate-400' : 'text-slate-600'}`}>{n.completionHint}</p>
-      {storageError && <p role="alert" className="text-sm text-red-500">{n.storageError}</p>}
-      <button type="button" aria-pressed={completed} onClick={handleComplete} className={`w-full rounded-xl py-3 px-4 font-semibold text-sm inline-flex items-center justify-center gap-2 border transition cursor-pointer ${completed ? (isNight ? 'bg-emerald-950/60 text-emerald-300 border-emerald-500/40' : 'bg-emerald-50 text-emerald-800 border-emerald-300') : (isNight ? 'bg-[#9CC0DC] text-[#0F1419] border-transparent' : 'bg-[#2B4C65] text-white border-transparent')}`}>
+      {storageError && <p role="alert" className="text-sm text-red-500">{errorLabel}</p>}
+      <button type="button" aria-pressed={completed} onClick={handleComplete} disabled={blocked || conflict} className={`w-full rounded-xl py-3 px-4 font-semibold text-sm inline-flex items-center justify-center gap-2 border transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${completed ? (isNight ? 'bg-emerald-950/60 text-emerald-300 border-emerald-500/40' : 'bg-emerald-50 text-emerald-800 border-emerald-300') : (isNight ? 'bg-[#9CC0DC] text-[#0F1419] border-transparent' : 'bg-[#2B4C65] text-white border-transparent')}`}>
         <CheckCircle2 className="w-4 h-4" aria-hidden="true" />{completed ? n.completionUndo : n.completionButton}
       </button>
       {completed && <button type="button" onClick={onViewPlan} className="inline-flex items-center gap-2 text-xs font-semibold underline cursor-pointer"><CalendarDays className="w-4 h-4" aria-hidden="true" />{n.completionPlan}</button>}

@@ -8,13 +8,7 @@ import {
   resolveBookCode,
   type BibleVersion,
 } from '@/lib/bible';
-import {
-  COMPLETED_DATES_STORAGE_KEY,
-  UNDERLINES_STORAGE_KEY,
-  parseCompletedDates,
-  migrateLegacyCompletions,
-  parseUnderlines,
-} from '@/lib/qtLocalStore';
+import QTRecordsProvider, { useQTRecords } from './QTRecordsProvider';
 import { UI_TEXT, getLocalizedBookName } from '@/lib/i18n';
 import { DailyQT, Language } from '@/types/qt';
 import { ThemeMode } from './ThemeQTClient';
@@ -170,11 +164,16 @@ function ScriptureContent({
   const t = UI_TEXT[language];
   const labels = SCRIPTURE_UI_LABELS[language];
   const [stored, setVersion] = useLocalStorageValue('qt-bible-version', 'KRV');
-  const [rawUnderlines, setRawUnderlines] = useLocalStorageValue(
-    UNDERLINES_STORAGE_KEY,
-    '{}'
-  );
+  const records = useQTRecords();
+  const underlinesMap = records.underlines;
   const [underlineMode, setUnderlineMode] = useState(false);
+  const [underlineError, setUnderlineError] = useState(false);
+  const canEditUnderlines = records.ready && !records.busy;
+  const underlineErrorText = records.mode === 'cloud' ? {
+    ko: '계정에 저장하지 못했습니다. 연결을 확인하고 다시 시도해 주세요.',
+    en: 'Could not save to your account. Check your connection and try again.',
+    fr: 'Impossible d’enregistrer dans votre compte. Vérifiez votre connexion et réessayez.',
+  }[language] : t.note.storageError;
 
   const version = BIBLE_VERSIONS.find((v) => v.id === stored)?.id ?? 'KRV';
   const key = JSON.stringify([qt.book, qt.chapter_range, version]);
@@ -222,11 +221,6 @@ function ScriptureContent({
     [activeText, bookCode, defaultChapter]
   );
 
-  const underlinesMap = useMemo(
-    () => parseUnderlines(rawUnderlines),
-    [rawUnderlines]
-  );
-
   const currentPassageUnderlinedKeys = useMemo(
     () =>
       parsedVerses
@@ -235,26 +229,20 @@ function ScriptureContent({
     [parsedVerses, underlinesMap]
   );
 
-  const toggleVerseUnderline = (verseKey: string) => {
-    const next = { ...underlinesMap };
-    if (next[verseKey]) {
-      delete next[verseKey];
-    } else {
-      next[verseKey] = {
-        color: 'gold',
-        updatedAt: new Date().toISOString(),
-      };
-    }
-    setRawUnderlines(JSON.stringify(next));
+  const toggleVerseUnderline = async (verseKey: string) => {
+    if (!canEditUnderlines) return;
+    try {
+      await records.toggleUnderline(verseKey);
+      setUnderlineError(false);
+    } catch { setUnderlineError(true); }
   };
 
-  const clearCurrentPassageUnderlines = () => {
-    if (currentPassageUnderlinedKeys.length === 0) return;
-    const next = { ...underlinesMap };
-    for (const vKey of currentPassageUnderlinedKeys) {
-      delete next[vKey];
-    }
-    setRawUnderlines(JSON.stringify(next));
+  const clearCurrentPassageUnderlines = async () => {
+    if (!canEditUnderlines || currentPassageUnderlinedKeys.length === 0) return;
+    try {
+      await records.clearUnderlines(currentPassageUnderlinedKeys);
+      setUnderlineError(false);
+    } catch { setUnderlineError(true); }
   };
 
   return (
@@ -268,6 +256,7 @@ function ScriptureContent({
           <button
             type="button"
             onClick={() => setUnderlineMode((prev) => !prev)}
+            disabled={!records.ready}
             aria-pressed={underlineMode}
             className={`h-9 px-2.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer ${
               underlineMode
@@ -287,6 +276,7 @@ function ScriptureContent({
             <button
               type="button"
               onClick={clearCurrentPassageUnderlines}
+              disabled={!canEditUnderlines}
               title={labels.clearUnderlines}
               className={`h-9 px-2.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1 transition cursor-pointer ${
                 isNight
@@ -321,6 +311,7 @@ function ScriptureContent({
         </div>
       </div>
 
+      {underlineError && <p role="alert" className="text-xs text-red-500">{underlineErrorText}</p>}
       {underlineMode && (
         <p
           className={`text-xs px-3 py-2 rounded-xl border ${
@@ -363,14 +354,15 @@ function ScriptureContent({
                 <p
                   key={v.verseKey}
                   onClick={() => {
-                    if (underlineMode) toggleVerseUnderline(v.verseKey);
+                    if (underlineMode && canEditUnderlines) void toggleVerseUnderline(v.verseKey);
                   }}
                   role={underlineMode ? 'button' : undefined}
-                  tabIndex={underlineMode ? 0 : undefined}
+                  aria-disabled={underlineMode && !canEditUnderlines ? true : undefined}
+                  tabIndex={underlineMode && canEditUnderlines ? 0 : undefined}
                   onKeyDown={(e) => {
-                    if (underlineMode && (e.key === 'Enter' || e.key === ' ')) {
+                    if (underlineMode && canEditUnderlines && (e.key === 'Enter' || e.key === ' ')) {
                       e.preventDefault();
-                      toggleVerseUnderline(v.verseKey);
+                      void toggleVerseUnderline(v.verseKey);
                     }
                   }}
                   className={`rounded-lg px-1.5 py-0.5 -mx-1.5 transition ${
@@ -487,7 +479,19 @@ function FontSizeControl({
   );
 }
 
-export default function QTReader({
+export default function QTReader(props: Props) {
+  return (
+    <QTRecordsProvider
+      date={props.qt?.publish_date ?? props.targetDate}
+      language={props.language ?? 'ko'}
+      isNight={props.theme === 'night'}
+    >
+      <QTReaderContent {...props} />
+    </QTRecordsProvider>
+  );
+}
+
+function QTReaderContent({
   qt,
   targetDate,
   todayStr,
@@ -499,37 +503,14 @@ export default function QTReader({
 }: Props) {
   const [activeTab, setActiveTab] = useState<TabType>('prayer');
   const [fontScale, setFontScale] = useState<FontScale>('normal');
-  const [rawCompletedDates, setRawCompletedDates] = useLocalStorageValue(
-    COMPLETED_DATES_STORAGE_KEY,
-    '{}'
-  );
-
+  const records = useQTRecords();
   const isNight = theme === 'night';
   const t = UI_TEXT[language];
-  useEffect(() => {
-    try { migrateLegacyCompletions(setRawCompletedDates); } catch { /* Retry on next visit. */ }
-  }, [setRawCompletedDates]);
-
-  const completedMap = useMemo(
-    () => parseCompletedDates(rawCompletedDates),
-    [rawCompletedDates]
-  );
-
+  const completedMap = records.completions;
   const activeDateKey = qt?.publish_date ?? targetDate;
   const isCurrentCompleted = Boolean(completedMap[activeDateKey]);
 
-  const toggleMeditationComplete = () => {
-    const next = parseCompletedDates(window.localStorage.getItem(COMPLETED_DATES_STORAGE_KEY) || '');
-    if (next[activeDateKey]) {
-      delete next[activeDateKey];
-    } else {
-      next[activeDateKey] = {
-        completedAt: new Date().toISOString(),
-        source: 'manual',
-      };
-    }
-    setRawCompletedDates(JSON.stringify(next));
-  };
+  const toggleMeditationComplete = () => records.toggleComplete(activeDateKey);
 
   const activeTranslation = qt?.translations?.[language];
   const resolvedTitle = activeTranslation?.title || qt?.title || '';
