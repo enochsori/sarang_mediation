@@ -12,6 +12,7 @@ export const config = {
     '/login',
     '/signup',
     '/account/:path*',
+    '/admin/:path*',
     '/forgot-password',
     '/reset-password',
   ],

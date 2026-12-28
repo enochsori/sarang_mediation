@@ -1,6 +1,7 @@
 'use client';
 
 import { useLocalStorageValue } from '@/hooks/useLocalStorageValue';
+import { useQTRecords } from './QTRecordsProvider';
 import { UI_TEXT } from '@/lib/i18n';
 import { Language } from '@/types/qt';
 import { ThemeMode } from './ThemeQTClient';
@@ -17,7 +18,16 @@ export default function OpeningPrayer({
   theme = 'day',
   language = 'ko',
 }: Props) {
-  const [userName, setUserName] = useLocalStorageValue('qt-user-name', '');
+  const { mode, accountId, accountName } = useQTRecords();
+  const checkingAccount = mode === 'checking';
+  const hasAccountName = mode === 'cloud' && Boolean(accountName);
+  // Never overwrite the guest's saved name with a signed-in member's name.
+  // Older accounts with no profile name may type their own device-local fallback.
+  const storageKey = mode === 'cloud' && accountId
+    ? 'qt-user-name:' + accountId
+    : 'qt-user-name';
+  const [savedName, setSavedName] = useLocalStorageValue(storageKey, '');
+  const userName = checkingAccount ? '' : hasAccountName ? accountName : savedName;
   const isNight = theme === 'night';
   const o = UI_TEXT[language].opening;
 
@@ -129,7 +139,11 @@ export default function OpeningPrayer({
               type="text"
               aria-label={o.nameInputAria}
               value={userName}
-              onChange={(e) => setUserName(e.target.value)}
+              readOnly={checkingAccount || hasAccountName}
+              onChange={(e) => {
+                if (!checkingAccount && !hasAccountName) setSavedName(e.target.value);
+              }}
+              autoComplete="name"
               placeholder={o.namePlaceholder}
               className={`w-36 md:w-44 text-xs md:text-sm focus:outline-none bg-transparent ${
                 isNight

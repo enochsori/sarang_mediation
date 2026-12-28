@@ -18,6 +18,8 @@ import { canToggleQTCompletion } from '@/lib/date-policy';
 
 type Records = {
   mode: 'checking' | 'guest' | 'cloud';
+  accountId: string | null;
+  accountName: string;
   ready: boolean;
   busy: boolean;
   completions: CompletedDatesMap;
@@ -39,7 +41,7 @@ type ProviderProps = {
 
 const unavailable = async () => { throw new Error('QT records not ready'); };
 const EMPTY_RECORDS: Records = {
-  mode: 'checking', ready: false, busy: false,
+  mode: 'checking', accountId: null, accountName: '', ready: false, busy: false,
   completions: {}, underlines: {}, note: emptyNote, noteRevision: null,
   saveNote: unavailable, toggleComplete: unavailable,
   toggleUnderline: unavailable, clearUnderlines: unavailable,
@@ -111,7 +113,7 @@ function GuestRecords({ date, language, isNight, children }: ProviderProps) {
   const underlines = useMemo(() => parseUnderlines(underlinesRaw), [underlinesRaw]);
   const note = useMemo(() => readGuestNote(noteRaw), [noteRaw]);
   const value: Records = {
-    mode: 'guest', ready: true, busy: false,
+    mode: 'guest', accountId: null, accountName: '', ready: true, busy: false,
     completions, underlines, note, noteRevision: null,
     saveNote: async payload => { writeNote(JSON.stringify(payload)); },
     toggleComplete: async target => {
@@ -141,7 +143,7 @@ function GuestRecords({ date, language, isNight, children }: ProviderProps) {
   );
 }
 
-function CloudRecordsView({ userId, date, language, isNight, children }: ProviderProps & { userId: string }) {
+function CloudRecordsView({ userId, accountName, date, language, isNight, children }: ProviderProps & { userId: string; accountName: string }) {
   const t = labels[language];
   const [data, setData] = useState<CloudRecords | null>(null);
   const [busy, setBusy] = useState(false);
@@ -245,7 +247,7 @@ function CloudRecordsView({ userId, date, language, isNight, children }: Provide
   }
 
   const value: Records = {
-    mode: 'cloud', ready: data !== null && !failed, busy,
+    mode: 'cloud', accountId: userId, accountName, ready: data !== null && !failed, busy,
     completions: data?.completions ?? {},
     underlines: data?.underlines ?? {},
     note: data?.note ?? emptyNote,
@@ -357,14 +359,26 @@ function CloudRecordsView({ userId, date, language, isNight, children }: Provide
 }
 
 export default function QTRecordsProvider(props: ProviderProps) {
-  const [account, setAccount] = useState<{ id: string | null } | null>(null);
+  const [account, setAccount] = useState<{ id: string | null; name: string } | null>(null);
   useEffect(() => {
     let active = true;
     const client = createClient();
     const { data: { subscription } } = client.auth.onAuthStateChange((_event, session) => {
       if (active) {
         const id = session?.user?.id ?? null;
-        setAccount(previous => previous && previous.id === id ? previous : { id });
+        // The signup form stores the member's name in full_name. Reuse the
+        // existing auth event (including USER_UPDATED); no extra DB request.
+        const fullName = session?.user?.user_metadata?.full_name;
+        const legacyName = session?.user?.user_metadata?.name;
+        const name = id
+          ? (typeof fullName === 'string' ? fullName.trim() : '') ||
+            (typeof legacyName === 'string' ? legacyName.trim() : '')
+          : '';
+        setAccount(previous =>
+          previous && previous.id === id && previous.name === name
+            ? previous
+            : { id, name }
+        );
       }
     });
     return () => { active = false; subscription.unsubscribe(); };
@@ -378,5 +392,5 @@ export default function QTRecordsProvider(props: ProviderProps) {
     </QTRecordsContext.Provider>
   );
   if (!account.id) return <GuestRecords key="guest" {...props} />;
-  return <CloudRecordsView key={account.id + ':' + props.date} userId={account.id} {...props} />;
+  return <CloudRecordsView key={account.id + ':' + props.date} userId={account.id} accountName={account.name} {...props} />;
 }

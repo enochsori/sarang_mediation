@@ -210,7 +210,7 @@ export const UI_TEXT: Record<
       ],
       declarationsHeading: '2. 영적 선포 (믿음의 약 먹기)',
       nameInputAria: '내 이름',
-      namePlaceholder: '내 이름 입력 (예: 에녹)',
+      namePlaceholder: '예: 본인 이름',
       defaultName: '000',
       declarations: {
         a: '하나님, 나는 하나님의 존귀한 자녀입니다.',
@@ -352,7 +352,7 @@ export const UI_TEXT: Record<
       ],
       declarationsHeading: '2. Spiritual Declaration (Medicine of Faith)',
       nameInputAria: 'My name',
-      namePlaceholder: 'Your name (e.g., Enoch)',
+      namePlaceholder: 'Your name',
       defaultName: '000',
       declarations: {
         a: 'God, I am a precious child of God.',
@@ -499,7 +499,7 @@ export const UI_TEXT: Record<
       ],
       declarationsHeading: '2. Déclaration spirituelle (Remède de foi)',
       nameInputAria: 'Mon prénom',
-      namePlaceholder: 'Votre prénom (ex. : Énoch)',
+      namePlaceholder: 'Votre prénom',
       defaultName: '000',
       declarations: {
         a: 'Dieu, je suis un enfant précieux de Dieu.',

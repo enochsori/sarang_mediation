@@ -201,14 +201,14 @@ export default function ThemeQTClient({
                   </>
                 )}
               </button>
-              <AccountMenu language={language} isNight={isNight} />
+              <AccountMenu language={language} isNight={isNight} admin={admin} />
 
             </div>
           </div>
         </header>
 
         <main className="qt-mobile-main max-w-2xl mx-auto px-4 sm:px-5 pt-5 sm:pt-6 space-y-5">
-            {admin && <a href="/admin" className="block rounded-lg bg-amber-100 p-2 text-center text-xs font-semibold text-amber-900">관리자 검수 모드 · 로그아웃</a>}
+            {admin && <Link href="/admin" prefetch={false} className="block rounded-lg bg-amber-100 p-2 text-center text-xs font-semibold text-amber-900">{{ko:'관리자 검수 모드 · 대시보드',en:'Admin preview · Dashboard',fr:'Aperçu administrateur · Tableau de bord'}[language]}</Link>}
           {/* 날짜 내비게이션 바 */}
           <div className="flex items-center justify-between">
             <div
